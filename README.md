@@ -615,6 +615,19 @@ bytes, never billed. While only the summary is stored it throws `ApiError` 409 w
 `errorCode` `RECEIVED_XML_NOT_AVAILABLE`; manifest the document to get the full one.
 `PaymentRequiredError` with `RECEIVED_PAYMENT_REQUIRED` means the account cannot pay for it.
 
+`ReceivedInvoices` reads one received document by the `id` the list returns. It needs
+`invoice:read` and takes `company` like `Invoice`.
+
+```php
+use Stackin\ReceivedInvoices;
+
+$received = new ReceivedInvoices(apiKey: '...');
+
+$received->stats(days: 7);          // counts, amount, suppliers, pending answers
+$received->detail($id);             // summary, full NF-e once it arrived, events
+file_put_contents('danfe.pdf', $received->pdf($id)); // 404 until the full XML arrived
+```
+
 Before you answer a document the SEFAZ sends only a **summary** (`resNFe`): access
 key, issuer, amount, date. The **full document** (`nfeProc`) arrives after a
 manifestation, and the `schema` field on each row says which one you hold.
