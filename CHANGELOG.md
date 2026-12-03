@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.31.0 — 2026-12-03
+
+### Features
+- **webhooks:** update the events of an endpoint (#73) (#74)
+
+### Docs
+- **readme:** name the new API keys menu path (#72)
+
+### CI
+- **conventional-commit:** name the job conventional-commit, the check the platform requires
+
 ## v0.30.0 — 2026-11-25
 
 ### Features
