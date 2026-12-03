@@ -98,6 +98,9 @@ file_put_contents(
     $invoice->pdf('ACCESS_KEY...', DocumentType::NFSE),
 );
 
+// The authorized XML as text, read from what the API stored.
+$xml = $invoice->xml('ACCESS_KEY...', DocumentType::NFSE);
+
 // What this company issued, newest first. externalReference matches
 // your own id exactly; fields: 'summary' returns a lighter item each.
 $page = $invoice->history(externalReference: 'order-1234', fields: 'summary');
