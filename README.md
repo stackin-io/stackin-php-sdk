@@ -408,6 +408,17 @@ table could not be read: nothing changed, retry after `Retry-After`.
 API refuse an issuance with `MEI_ACTIVITY_NOT_ALLOWED` or `ACTIVITY_NOT_REGISTERED` as a
 422 `ApiError` instead of a warning. It counts as a change by itself.
 
+### What the company may fill, its numbering and its apps
+
+```php
+$company->nfseProfile(serviceCode: '1.07', competenceDate: '2026-03-05'); // fields and settings the NFS-e takes
+$company->documentCounters();  // the next number per document type and serie
+$company->connectedApps();     // apps authorized on the company, scopes and expiry
+```
+
+Each is a read of the credential's environment and needs `invoice:read`. Both defaults of
+`nfseProfile()` are the company's own service code and today in its city.
+
 ### Activity warnings, `nbs` and `acceptLanguage`
 
 `issue()` returns the result array plus a `warnings` key: always a list, empty when

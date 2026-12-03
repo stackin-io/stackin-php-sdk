@@ -22,6 +22,7 @@ use Stackin\Errors\CompanyNotInScopeError;
 use Stackin\Errors\CompanyRequiredError;
 use Stackin\Errors\ConnectionFailedError;
 use Stackin\Errors\InsufficientPermissionError;
+use Stackin\Errors\InvoiceError;
 use Stackin\Errors\PaymentRequiredError;
 use Stackin\Errors\RateLimitedError;
 use stdClass;
@@ -191,6 +192,26 @@ abstract class Client
         $decoded = is_array($decoded) ? $decoded : [];
 
         return $decoded['result'] ?? $decoded;
+    }
+
+    /**
+     * A route that answers a plain list rather than a page.
+     *
+     * @param array<string, string>|null $query
+     * @return list<array<string, mixed>>
+     */
+    protected function requestList(
+        string $path,
+        ?array $query = null,
+        ?string $company = null,
+    ): array {
+        $rows = $this->request('GET', $path, query: $query, company: $company);
+        if (!array_is_list($rows)) {
+            throw new InvoiceError('unexpected response shape: expected a list');
+        }
+
+        /** @var list<array<string, mixed>> $rows */
+        return $rows;
     }
 
     /**
