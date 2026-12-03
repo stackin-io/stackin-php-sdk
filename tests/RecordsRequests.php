@@ -15,10 +15,13 @@ use Stackin\Client;
 
 trait RecordsRequests
 {
-    private const BASE = 'https://sdk.test/api/v1';
-
     /** @var list<array{request: Request}> */
     private array $sent = [];
+
+    private static function base(): string
+    {
+        return 'https://sdk.test/api/v1';
+    }
 
     /**
      * @template T of Client

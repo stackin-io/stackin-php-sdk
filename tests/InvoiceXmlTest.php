@@ -30,7 +30,7 @@ final class InvoiceXmlTest extends TestCase
 
         $this->assertSame($xml, $client->xml(self::KEY, DocumentType::NFE));
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/invoices/' . self::KEY . '/xml', $this->url());
+        $this->assertSame(self::base() . '/invoices/' . self::KEY . '/xml', $this->url());
         $this->assertSame(['document_type' => 'nfe'], $this->query());
     }
 

@@ -30,7 +30,7 @@ final class CompanyReadsTest extends TestCase
         );
 
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/company/nfse-profile', $this->url());
+        $this->assertSame(self::base() . '/company/nfse-profile', $this->url());
         $this->assertSame(
             ['service_code' => '1.07', 'competence_date' => '2026-03-05'],
             $this->query(),
@@ -54,7 +54,7 @@ final class CompanyReadsTest extends TestCase
         $counters = $this->company(self::json($rows))->documentCounters();
 
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/company/document-counters', $this->url());
+        $this->assertSame(self::base() . '/company/document-counters', $this->url());
         $this->assertSame($rows, $counters);
     }
 
@@ -64,7 +64,7 @@ final class CompanyReadsTest extends TestCase
         $apps = $this->company(self::json($rows))->connectedApps();
 
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/company/connected-apps', $this->url());
+        $this->assertSame(self::base() . '/company/connected-apps', $this->url());
         $this->assertSame($rows, $apps);
     }
 

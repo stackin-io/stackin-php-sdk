@@ -30,7 +30,7 @@ final class ReferenceMetaTest extends TestCase
 
         $this->assertSame($rows, $this->reference(self::json($rows))->countries());
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/countries', $this->url());
+        $this->assertSame(self::base() . '/countries', $this->url());
         $this->assertSame([], $this->query());
     }
 
@@ -39,10 +39,10 @@ final class ReferenceMetaTest extends TestCase
         $rows = [['code' => 'SP']];
 
         $this->assertSame($rows, $this->reference(self::json($rows))->subdivisions('br'));
-        $this->assertSame(self::BASE . '/countries/BR/subdivisions', $this->url());
+        $this->assertSame(self::base() . '/countries/BR/subdivisions', $this->url());
 
         $this->assertSame($rows, $this->reference(self::json($rows))->fiscalFields('BR'));
-        $this->assertSame(self::BASE . '/countries/BR/fiscal-fields', $this->url());
+        $this->assertSame(self::base() . '/countries/BR/fiscal-fields', $this->url());
     }
 
     public function testACountryCodeMustHaveTwoLetters(): void
@@ -57,10 +57,10 @@ final class ReferenceMetaTest extends TestCase
 
         $fields = $this->reference(self::json($rows))->itemFields(DocumentType::NFE);
         $this->assertSame($rows, $fields);
-        $this->assertSame(self::BASE . '/document-types/nfe/item-fields', $this->url());
+        $this->assertSame(self::base() . '/document-types/nfe/item-fields', $this->url());
 
         $this->reference(self::json($rows))->itemFields('nfse');
-        $this->assertSame(self::BASE . '/document-types/nfse/item-fields', $this->url());
+        $this->assertSame(self::base() . '/document-types/nfse/item-fields', $this->url());
     }
 
     public function testItemFieldsRefusesADotSegment(): void
@@ -76,14 +76,14 @@ final class ReferenceMetaTest extends TestCase
         $found = $this->reference(self::json($address))->postalCode('01310-100');
         $this->assertSame($address, $found);
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/postal-codes/01310100', $this->url());
+        $this->assertSame(self::base() . '/postal-codes/01310100', $this->url());
     }
 
     public function testPostalCodeStripsEveryNonDigit(): void
     {
         foreach (['01310/100', 'CEP 01310100'] as $cep) {
             $this->reference(self::json([]))->postalCode($cep);
-            $this->assertSame(self::BASE . '/postal-codes/01310100', $this->url());
+            $this->assertSame(self::base() . '/postal-codes/01310100', $this->url());
         }
     }
 

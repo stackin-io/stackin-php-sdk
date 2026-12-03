@@ -29,7 +29,7 @@ final class IntegrationsTest extends TestCase
 
         $this->assertSame($rows, $this->integrations(self::json($rows))->list(company: 'acme'));
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/integrations', $this->url());
+        $this->assertSame(self::base() . '/integrations', $this->url());
         $this->assertSame('acme', $this->request()->getHeaderLine('X-Stackin-Company'));
     }
 
@@ -38,7 +38,7 @@ final class IntegrationsTest extends TestCase
         $row = ['id' => 'i1', 'provider' => 'nuvemshop'];
 
         $this->assertSame($row, $this->integrations(self::json($row))->get('i1'));
-        $this->assertSame(self::BASE . '/integrations/i1', $this->url());
+        $this->assertSame(self::base() . '/integrations/i1', $this->url());
     }
 
     public function testOrdersSendsTheFiltersAndPage(): void
@@ -49,7 +49,7 @@ final class IntegrationsTest extends TestCase
             ->orders('i1', status: 'authorized', page: 2, perPage: 50);
 
         $this->assertSame($page, $result);
-        $this->assertSame(self::BASE . '/integrations/i1/orders', $this->url());
+        $this->assertSame(self::base() . '/integrations/i1/orders', $this->url());
         $this->assertSame(
             ['status' => 'authorized', 'page' => '2', 'per_page' => '50'],
             $this->query(),
@@ -75,7 +75,7 @@ final class IntegrationsTest extends TestCase
         $rows = [['id' => 'd1', 'type' => 'erasure']];
 
         $this->assertSame($rows, $this->integrations(self::json($rows))->dataRequests('i1'));
-        $this->assertSame(self::BASE . '/integrations/i1/data-requests', $this->url());
+        $this->assertSame(self::base() . '/integrations/i1/data-requests', $this->url());
     }
 
     public function testIdsAreEscapedAndDotSegmentsRefused(): void

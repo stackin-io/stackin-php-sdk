@@ -29,7 +29,7 @@ final class ReceivedInvoicesTest extends TestCase
         $stats = $this->received(self::json(['total' => 3, 'pending' => 1]))->stats(days: 7);
 
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/received-invoices/stats', $this->url());
+        $this->assertSame(self::base() . '/received-invoices/stats', $this->url());
         $this->assertSame(['days' => '7'], $this->query());
         $this->assertSame(['total' => 3, 'pending' => 1], $stats);
     }
@@ -47,7 +47,7 @@ final class ReceivedInvoicesTest extends TestCase
         $detail = $this->received(self::json(['id' => 'r1', 'events' => []]))->detail('r1');
 
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/received-invoices/r1/detail', $this->url());
+        $this->assertSame(self::base() . '/received-invoices/r1/detail', $this->url());
         $this->assertSame(['id' => 'r1', 'events' => []], $detail);
     }
 
@@ -57,7 +57,7 @@ final class ReceivedInvoicesTest extends TestCase
         $client = $this->received(new Response(200, ['Content-Type' => 'application/pdf'], $bytes));
 
         $this->assertSame($bytes, $client->pdf('r1'));
-        $this->assertSame(self::BASE . '/received-invoices/r1/pdf', $this->url());
+        $this->assertSame(self::base() . '/received-invoices/r1/pdf', $this->url());
     }
 
     public function testPaymentRequiredIsItsOwnError(): void

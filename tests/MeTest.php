@@ -58,7 +58,7 @@ final class MeTest extends TestCase
     ): void {
         $this->assertSame($body, $this->me(self::json($body))->$method());
         $this->assertSame('GET', $this->request()->getMethod());
-        $this->assertSame(self::BASE . $path, $this->url());
+        $this->assertSame(self::base() . $path, $this->url());
         $this->assertSame([], $this->query());
     }
 
@@ -106,7 +106,7 @@ final class MeTest extends TestCase
         $client->markNotificationRead('n 1');
 
         $this->assertSame('POST', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/me/notifications/n%201/read', $this->url());
+        $this->assertSame(self::base() . '/me/notifications/n%201/read', $this->url());
     }
 
     public function testMarkNotificationReadRefusesADotSegment(): void
@@ -120,7 +120,7 @@ final class MeTest extends TestCase
         $this->me(new Response(204))->markAllNotificationsRead();
 
         $this->assertSame('POST', $this->request()->getMethod());
-        $this->assertSame(self::BASE . '/me/notifications/read-all', $this->url());
+        $this->assertSame(self::base() . '/me/notifications/read-all', $this->url());
     }
 
     public function testAnApiKeyGetsUserRequired(): void
