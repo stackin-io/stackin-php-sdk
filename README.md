@@ -778,6 +778,7 @@ $endpoint = $hooks->create(
     getenv('STACKIN_WEBHOOK_SECRET'),                 // 16 to 255 characters
     events: ['invoice.authorized', 'invoice.rejected'], // left out: every event
 );
+$hooks->updateEvents($endpoint['id'], ['invoice.authorized']); // replaces the events, keeps queued deliveries
 $hooks->list();                 // a plain list; secrets are never returned
 $hooks->deliveries(limit: 20);  // every attempt: status, attempts, last_error
 $hooks->delete($endpoint['id']); // stops delivery, keeps the history
@@ -926,8 +927,8 @@ $items->reactivate($item['id']);
   - on NFE, any free-text field (`client_name`, item `description`/`unit`/`purchase_order`/`purchase_order_item`/`observations`, every recipient `Address` field) holding a character the NF-e cannot carry: anything above ISO-8859-1 (U+00FF) — emoji, CJK, Cyrillic… — is refused. Accents, tabs and newlines are fine, and typographic quotes, dashes, ellipsis, bullet, `€` and `™` are converted by the API, so they are let through. NFSE is not checked.
   - an NFSE where any item has `taxRetained: true` (ISSQN retained by the tomador) but the recipient `Address` is missing or lacks any field other than `cityCode`.
   - `correct()` with an access key that is not an NF-e access key (44 characters) — an NFSe has no correction letter; cancel and reissue instead.
-  - `stats()` with `days` outside 1–365, `classify()` with a `description` outside 3–500 characters or a `recipientState` that is not two letters, `FiscalReference::cities()` with a `name` outside 2–100 characters or a `state` that is not two letters, and `Webhooks::create()` with a URL that is not `https://`, a secret outside 16–255 characters or an event name not in `Webhooks::EVENTS`.
-  - `rejection()`, `submissions()` or `Webhooks::delete()` with an id of `.` or `..`, which would leave its path segment.
+  - `stats()` with `days` outside 1–365, `classify()` with a `description` outside 3–500 characters or a `recipientState` that is not two letters, `FiscalReference::cities()` with a `name` outside 2–100 characters or a `state` that is not two letters, and `Webhooks::create()` with a URL that is not `https://`, a secret outside 16–255 characters or an event name not in `Webhooks::EVENTS` (`Webhooks::updateEvents()` checks the event names the same way).
+  - `rejection()`, `submissions()`, `Webhooks::updateEvents()` or `Webhooks::delete()` with an id of `.` or `..`, which would leave its path segment.
 
 Building the full fiscal document (issuer data, service code, tax groups, schema-accurate XML) is the API's job — configured once per company, not passed on every call.
 

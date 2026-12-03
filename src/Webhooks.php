@@ -70,15 +70,7 @@ final class Webhooks extends Client
 
         $payload = ['url' => $url, 'secret' => $secret];
         if ($events !== null) {
-            $unknown = array_values(array_unique(array_diff($events, self::EVENTS)));
-            sort($unknown);
-            if ($unknown !== []) {
-                throw new InvoiceError(
-                    'unknown events: ' . implode(', ', $unknown)
-                    . '. Known: ' . implode(', ', self::EVENTS),
-                );
-            }
-            $payload['events'] = array_values($events);
+            $payload['events'] = self::checkedEvents($events);
         }
 
         return $this->request('POST', '/webhooks', json: $payload, company: $company);
@@ -100,6 +92,32 @@ final class Webhooks extends Client
 
         /** @var list<array<string, mixed>> $rows */
         return $rows;
+    }
+
+    /**
+     * Replaces the events an active endpoint receives.
+     *
+     * $events is the whole new set, from EVENTS; deliveries already queued
+     * are kept. An id this company does not have, or an inactive endpoint,
+     * is an ApiError 404; an event the API does not know is a 422. The
+     * secret is not returned.
+     *
+     * @param list<string> $events
+     * @return array<string, mixed>
+     */
+    public function updateEvents(
+        string $endpointId,
+        array $events,
+        ?string $company = null,
+    ): array {
+        $payload = ['events' => self::checkedEvents($events)];
+
+        return $this->request(
+            'PATCH',
+            '/webhooks/' . FiscalReference::segment($endpointId),
+            json: $payload,
+            company: $company,
+        );
     }
 
     /**
@@ -138,5 +156,23 @@ final class Webhooks extends Client
             query: self::pageQuery($limit, $offset, $sortBy, $orderBy),
             company: $company,
         );
+    }
+
+    /**
+     * @param list<string> $events
+     * @return list<string>
+     */
+    private static function checkedEvents(array $events): array
+    {
+        $unknown = array_values(array_unique(array_diff($events, self::EVENTS)));
+        sort($unknown);
+        if ($unknown !== []) {
+            throw new InvoiceError(
+                'unknown events: ' . implode(', ', $unknown)
+                . '. Known: ' . implode(', ', self::EVENTS),
+            );
+        }
+
+        return array_values($events);
     }
 }

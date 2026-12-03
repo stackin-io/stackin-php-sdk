@@ -184,6 +184,78 @@ final class WebhooksTest extends TestCase
         $this->assertSame($rows, $result);
     }
 
+    public function testUpdateEventsPatchesTheEndpoint(): void
+    {
+        $row = [
+            'id' => 'wh_1',
+            'url' => 'https://shop.example/x',
+            'events' => ['invoice.rejected'],
+            'environment' => 'production',
+            'is_active' => true,
+            'created_at' => '2026-12-01T10:00:00Z',
+        ];
+        $result = $this->hooks(self::json($row))
+            ->updateEvents('wh/1', ['invoice.rejected'], company: 'acme');
+
+        $this->assertSame('PATCH', $this->request()->getMethod());
+        $this->assertSame('/api/v1/webhooks/wh%2F1', $this->request()->getUri()->getPath());
+        $this->assertSame(
+            ['events' => ['invoice.rejected']],
+            json_decode((string) $this->request()->getBody(), true),
+        );
+        $this->assertSame('acme', $this->request()->getHeaderLine('X-Stackin-Company'));
+        $this->assertSame($row, $result);
+        $this->assertArrayNotHasKey('secret', $result);
+    }
+
+    public function testUpdateEventsRefusesAnUnknownEventLocally(): void
+    {
+        $hooks = $this->hooks(self::json([]));
+
+        try {
+            $hooks->updateEvents('wh_1', ['invoice.authorized', 'invoice.issued']);
+            $this->fail('expected InvoiceError');
+        } catch (InvoiceError $error) {
+            $this->assertStringContainsString(
+                'unknown events: invoice.issued',
+                $error->getMessage(),
+            );
+            $this->assertSame([], $this->sent);
+        }
+    }
+
+    public function testUpdateEventsRefusesADotSegment(): void
+    {
+        $hooks = $this->hooks(self::json([]));
+
+        $this->expectException(InvoiceError::class);
+        $hooks->updateEvents('..', ['invoice.authorized']);
+    }
+
+    public function testUpdateEventsOfAnUnknownIdIsAnApiError(): void
+    {
+        $hooks = $this->hooks(self::json(['detail' => 'webhook not found'], 404));
+
+        try {
+            $hooks->updateEvents('wh_9', ['invoice.authorized']);
+            $this->fail('expected ApiError');
+        } catch (ApiError $error) {
+            $this->assertSame(404, $error->statusCode);
+        }
+    }
+
+    public function testUpdateEventsMapsAnApiRefusalTo422(): void
+    {
+        $hooks = $this->hooks(self::json(['detail' => 'unknown event'], 422));
+
+        try {
+            $hooks->updateEvents('wh_1', ['invoice.authorized']);
+            $this->fail('expected ApiError');
+        } catch (ApiError $error) {
+            $this->assertSame(422, $error->statusCode);
+        }
+    }
+
     public function testDeleteHandlesTheEmpty204(): void
     {
         $this->hooks(new Response(204))->delete('wh/1');
