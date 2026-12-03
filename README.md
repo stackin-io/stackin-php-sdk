@@ -850,6 +850,35 @@ $integrations->dataRequests($rows[0]['id']);      // personal-data requests, new
 `Integrations::ORDER_STATUSES`, checked before the call. An id the company does not have is an
 `ApiError` 404 with `errorCode` `integration_not_found`.
 
+## The user behind the token
+
+`Me` reads the person who approved an OAuth token: their profile, the account they bill
+on and their notifications. **An API key belongs to a company, not a person, so every call
+here answers it with `UserRequiredError`** (`403`, `user_required`, an `ApiError`). No company is
+named, and what is listed stays within the companies the token was granted.
+
+```php
+use Stackin\Me;
+
+$me = new Me(apiKey: $oauthToken);
+
+$me->profile();                            // id, e-mail, name, language
+$me->account();                            // the account, its balance, the companies it pays for
+$me->accountUsage();                       // the plan and how much of it is used
+$me->usageDetails();                       // by company and day, the money charged, the renewal
+$me->plans();                              // a plain list
+$me->creditPacks();                        // a plain list
+$me->creditTransactions(limit: 20, type: 'purchase', since: '2026-03-01');
+$me->notifications(limit: 20);             // unread first, with the unread count and the total
+$me->markNotificationRead($id);            // 404 when the inbox does not show it
+$me->markAllNotificationsRead();
+```
+
+The scopes are `account:read` (`profile()`, `account()`), `billing:read` (usage, plans,
+credit transactions and packs) and `notifications`. `accountUsage()` is the account-wide
+usage; the company's own stays `usage()`. `creditTransactions()` is empty unless the user owns
+the account.
+
 ## One credential, several companies
 
 An API key is always one company and needs none of this. An OAuth credential can cover
@@ -965,6 +994,7 @@ $items->reactivate($item['id']);
   - `Stackin\Errors\CompanyRequiredError` — `422`: the credential covers several companies and the request named none. `companies` lists them.
   - `Stackin\Errors\CompanyNotInScopeError` — `403`: the named company is not covered. `companies` lists the ones that are.
   - `Stackin\Errors\InsufficientPermissionError` — `403`: the credential reaches the company but lacks this permission there. `description` reads `needs X, has Y, company=<id>`.
+  - `Stackin\Errors\UserRequiredError` — `403` with `user_required`: an API key called a `Me` route. Those read a person's own data and need an OAuth token a user approved. `description` is the API's explanation.
 - `Stackin\Errors\ClientAlreadyExistsError` — `409` (an `ApiError`): `Clients::create()` or `update()` with a tax id or foreign id the company already has on another client. `clientId` names that client.
 - `Stackin\Errors\ClientInactiveError` — `422` with code `CLIENT_INACTIVE` (an `ApiError`): `issue()` with the `clientId` of a deactivated client. `clientId` names it; `Clients::reactivate()` brings it back.
 - `Stackin\Errors\ClientNotFoundError` — `404` with code `CLIENT_NOT_FOUND` (an `ApiError`): no saved client with that id. `clientId` echoes it.

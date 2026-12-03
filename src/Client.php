@@ -25,6 +25,7 @@ use Stackin\Errors\InsufficientPermissionError;
 use Stackin\Errors\InvoiceError;
 use Stackin\Errors\PaymentRequiredError;
 use Stackin\Errors\RateLimitedError;
+use Stackin\Errors\UserRequiredError;
 use stdClass;
 
 /**
@@ -368,6 +369,15 @@ abstract class Client
         }
         if ($status === 403 && $error === 'company_not_in_scope') {
             return new CompanyNotInScopeError($status, $text, $companies);
+        }
+        if ($status === 403 && $error === 'user_required') {
+            $description = $detail['error_description'] ?? '';
+
+            return new UserRequiredError(
+                $status,
+                $text,
+                is_string($description) ? $description : '',
+            );
         }
         if ($status === 403 && ($detail['code'] ?? null) === 'INSUFFICIENT_PERMISSION') {
             $description = $detail['error_description'] ?? '';
