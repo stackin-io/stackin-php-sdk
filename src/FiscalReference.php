@@ -172,6 +172,79 @@ final class FiscalReference extends Client
     }
 
     /**
+     * Every country a company can be registered under, with the fiscal
+     * documents issued there.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function countries(?string $company = null): array
+    {
+        return $this->requestList('/countries', company: $company);
+    }
+
+    /**
+     * A country's states or provinces. $countryCode is the two-letter
+     * ISO 3166-1 code.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function subdivisions(string $countryCode, ?string $company = null): array
+    {
+        return $this->requestList(
+            '/countries/' . self::countrySegment($countryCode) . '/subdivisions',
+            company: $company,
+        );
+    }
+
+    /**
+     * The company fiscal fields of a country: what fiscal_fields on
+     * Company::update() takes, with labels, types and options.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function fiscalFields(string $countryCode, ?string $company = null): array
+    {
+        return $this->requestList(
+            '/countries/' . self::countrySegment($countryCode) . '/fiscal-fields',
+            company: $company,
+        );
+    }
+
+    /**
+     * The per-item fields of a document type, nfe or nfse.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function itemFields(DocumentType|string $documentType, ?string $company = null): array
+    {
+        $type = $documentType instanceof DocumentType ? $documentType->value : $documentType;
+
+        return $this->requestList(
+            '/document-types/' . self::segment($type) . '/item-fields',
+            company: $company,
+        );
+    }
+
+    /**
+     * The street, neighbourhood, IBGE city code and state one CEP names.
+     *
+     * A mask (01310-100) is accepted and a CEP that is not 8 digits is
+     * refused here. ApiError 404 when the address is unknown, so it is
+     * typed by hand.
+     *
+     * @return array<string, mixed>
+     */
+    public function postalCode(string $cep, ?string $company = null): array
+    {
+        $digits = (string) preg_replace('/[\s.\-]/', '', $cep);
+        if (preg_match('/^[0-9]{8}$/', $digits) !== 1) {
+            throw new InvoiceError('cep must be the 8-digit CEP');
+        }
+
+        return $this->request('GET', '/postal-codes/' . $digits, company: $company);
+    }
+
+    /**
      * Suggests the NBS codes NFS-e Anexo VIII correlates with a service code
      * (GET /service-codes/{service_code}/nbs), in any form the line's
      * serviceCode takes: '1.07', '01.07.00' or '010700'. Only its LC 116
@@ -270,6 +343,15 @@ final class FiscalReference extends Client
         }
 
         return rawurlencode($value);
+    }
+
+    private static function countrySegment(string $code): string
+    {
+        if (mb_strlen($code) !== 2) {
+            throw new InvoiceError('countryCode must be a two-letter code');
+        }
+
+        return self::segment(strtoupper($code));
     }
 
     /**

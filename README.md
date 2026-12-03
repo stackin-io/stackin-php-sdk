@@ -673,6 +673,20 @@ $ref->search('teclado');                          // every kind at once
 
 `metadata` comes back as the API sends it and differs per kind: `utrib` on an NCM, `ncm_code` on a CEST, `tax_type` on a CST, `null` on an ISS service.
 
+### Countries, fields and CEPs
+
+The forms of the dashboard read the same lists. They are reference data: no company is named, and an OAuth token needs `invoice:read`.
+
+```php
+$ref->countries();                    // countries a company can be registered under
+$ref->subdivisions('BR');             // its states
+$ref->fiscalFields('BR');             // what fiscal_fields on Company::update() takes
+$ref->itemFields(DocumentType::NFSE); // the per-item fields of 'nfe' or 'nfse'
+$ref->postalCode('01310-100');        // street, neighborhood, IBGE city code, state
+```
+
+`postalCode()` refuses a CEP that is not 8 digits before the call and throws `ApiError` 404 when the address is unknown.
+
 ### Simulating the IBS and CBS
 
 `calculateIbsCbs()` (`POST /ibs-cbs/calculate`, scope `invoice:read`) simulates the IBS and CBS of up to 990 items. Nothing is issued or stored, and the answer says so (`simulated`, `notice`):
