@@ -830,6 +830,26 @@ URL, the secret's length and the event names are checked locally; the API also
 refuses a URL that points at a private network. On an OAuth credential every call
 needs `webhook:manage`.
 
+## Integrations
+
+`Integrations` reads what the platforms connected to the company report. Read only: the
+connector writes them, and an OAuth credential needs `integration:read`.
+
+```php
+use Stackin\Integrations;
+
+$integrations = new Integrations(apiKey: '...');
+
+$rows = $integrations->list();                    // a plain list, with order counts
+$integrations->get($rows[0]['id']);
+$integrations->orders($rows[0]['id'], status: 'rejected', page: 1, perPage: 20);
+$integrations->dataRequests($rows[0]['id']);      // personal-data requests, newest first
+```
+
+`orders()` pages by `page` and `perPage`, not by `limit` and `offset`, and `status` is one of
+`Integrations::ORDER_STATUSES`, checked before the call. An id the company does not have is an
+`ApiError` 404 with `errorCode` `integration_not_found`.
+
 ## One credential, several companies
 
 An API key is always one company and needs none of this. An OAuth credential can cover
