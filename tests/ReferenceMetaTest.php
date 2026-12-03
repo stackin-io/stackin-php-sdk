@@ -79,6 +79,14 @@ final class ReferenceMetaTest extends TestCase
         $this->assertSame(self::BASE . '/postal-codes/01310100', $this->url());
     }
 
+    public function testPostalCodeStripsEveryNonDigit(): void
+    {
+        foreach (['01310/100', 'CEP 01310100'] as $cep) {
+            $this->reference(self::json([]))->postalCode($cep);
+            $this->assertSame(self::BASE . '/postal-codes/01310100', $this->url());
+        }
+    }
+
     public function testPostalCodeRefusesABadCepLocally(): void
     {
         $this->expectException(InvoiceError::class);

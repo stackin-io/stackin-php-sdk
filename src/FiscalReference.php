@@ -228,7 +228,7 @@ final class FiscalReference extends Client
     /**
      * The street, neighbourhood, IBGE city code and state one CEP names.
      *
-     * A mask (01310-100) is accepted and a CEP that is not 8 digits is
+     * Any mask (01310-100, 01310/100, CEP 01310100) is accepted and a CEP that is not 8 digits is
      * refused here. ApiError 404 when the address is unknown, so it is
      * typed by hand.
      *
@@ -236,7 +236,7 @@ final class FiscalReference extends Client
      */
     public function postalCode(string $cep, ?string $company = null): array
     {
-        $digits = (string) preg_replace('/[\s.\-]/', '', $cep);
+        $digits = (string) preg_replace('/\D/', '', $cep);
         if (preg_match('/^[0-9]{8}$/', $digits) !== 1) {
             throw new InvoiceError('cep must be the 8-digit CEP');
         }

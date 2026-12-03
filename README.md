@@ -685,7 +685,7 @@ $ref->itemFields(DocumentType::NFSE); // the per-item fields of 'nfe' or 'nfse'
 $ref->postalCode('01310-100');        // street, neighborhood, IBGE city code, state
 ```
 
-`postalCode()` refuses a CEP that is not 8 digits before the call and throws `ApiError` 404 when the address is unknown.
+`postalCode()` strips every non-digit and refuses a CEP that is not 8 digits before the call and throws `ApiError` 404 when the address is unknown.
 
 ### Simulating the IBS and CBS
 
