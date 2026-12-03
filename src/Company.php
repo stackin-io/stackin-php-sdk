@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace Stackin;
 
+use DateTimeInterface;
 use Stackin\Br\Check;
 use Stackin\Br\Decimals;
 use Stackin\Errors\InvoiceError;
 use stdClass;
 
 /**
- * The issuer itself: fixes what readiness() reports missing.
+ * The issuer itself: fixes what readiness() reports missing, and reads
+ * what the company may fill, where its numbering stands and which apps
+ * act for it.
  *
- * Reading stays Client::readiness(); this type only writes. Company data,
- * so update() takes $company for one call over the client's own. An OAuth
- * credential needs company:write.
+ * Company data, so every method takes $company for one call over the
+ * client's own. update() needs company:write on an OAuth credential; the
+ * reads need invoice:read.
  */
 final class Company extends Client
 {
@@ -149,6 +152,58 @@ final class Company extends Client
             json: $payload === [] ? new stdClass() : $payload,
             company: $company,
         );
+    }
+
+    /**
+     * Which NFS-e request fields and company settings this company may
+     * fill, in the credential's environment, from the checks an issuance
+     * runs.
+     *
+     * $serviceCode takes '1.07', '01.07.00' or '010700' and defaults to
+     * the company's own; $competenceDate (a date, or Y-m-d text) defaults
+     * to today in the company's city. A code the API refuses is a 422.
+     *
+     * @return array<string, mixed>
+     */
+    public function nfseProfile(
+        ?string $serviceCode = null,
+        DateTimeInterface|string|null $competenceDate = null,
+        ?string $company = null,
+    ): array {
+        $query = [];
+        if ($serviceCode !== null) {
+            $query['service_code'] = $serviceCode;
+        }
+        if ($competenceDate !== null) {
+            $query['competence_date'] = $competenceDate instanceof DateTimeInterface
+                ? $competenceDate->format('Y-m-d')
+                : $competenceDate;
+        }
+
+        return $this->request('GET', '/company/nfse-profile', query: $query, company: $company);
+    }
+
+    /**
+     * Where the automatic numbering stands: the number the next document
+     * will take, per document type and serie.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function documentCounters(?string $company = null): array
+    {
+        return $this->requestList('/company/document-counters', company: $company);
+    }
+
+    /**
+     * The apps currently authorized on the company in the credential's
+     * environment, with their scopes and expiry. Who approved each one is
+     * dashboard-only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function connectedApps(?string $company = null): array
+    {
+        return $this->requestList('/company/connected-apps', company: $company);
     }
 
     /**

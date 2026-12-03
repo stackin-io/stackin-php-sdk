@@ -22,8 +22,10 @@ use Stackin\Errors\CompanyNotInScopeError;
 use Stackin\Errors\CompanyRequiredError;
 use Stackin\Errors\ConnectionFailedError;
 use Stackin\Errors\InsufficientPermissionError;
+use Stackin\Errors\InvoiceError;
 use Stackin\Errors\PaymentRequiredError;
 use Stackin\Errors\RateLimitedError;
+use Stackin\Errors\UserRequiredError;
 use stdClass;
 
 /**
@@ -194,6 +196,26 @@ abstract class Client
     }
 
     /**
+     * A route that answers a plain list rather than a page.
+     *
+     * @param array<string, string>|null $query
+     * @return list<array<string, mixed>>
+     */
+    protected function requestList(
+        string $path,
+        ?array $query = null,
+        ?string $company = null,
+    ): array {
+        $rows = $this->request('GET', $path, query: $query, company: $company);
+        if (!array_is_list($rows)) {
+            throw new InvoiceError('unexpected response shape: expected a list');
+        }
+
+        /** @var list<array<string, mixed>> $rows */
+        return $rows;
+    }
+
+    /**
      * @param array<string, mixed>|stdClass|null $json
      * @param array<string, string>|null $query
      */
@@ -347,6 +369,15 @@ abstract class Client
         }
         if ($status === 403 && $error === 'company_not_in_scope') {
             return new CompanyNotInScopeError($status, $text, $companies);
+        }
+        if ($status === 403 && $error === 'user_required') {
+            $description = $detail['error_description'] ?? '';
+
+            return new UserRequiredError(
+                $status,
+                $text,
+                is_string($description) ? $description : '',
+            );
         }
         if ($status === 403 && ($detail['code'] ?? null) === 'INSUFFICIENT_PERMISSION') {
             $description = $detail['error_description'] ?? '';

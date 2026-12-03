@@ -643,6 +643,28 @@ final class Invoice extends Client
     }
 
     /**
+     * The authorized XML of a document this company issued, as text.
+     *
+     * An NF-e is its nfeProc (the signed NF-e with the SEFAZ's protNFe)
+     * when that answer was kept, else the signed NF-e; an NFS-e is what
+     * the national ADN returned. Read from what the API stored, so the
+     * authorizer is not called. ApiError 404 when the key is not this
+     * company's in the credential's environment.
+     */
+    public function xml(
+        string $accessKey,
+        DocumentType $documentType,
+        ?string $company = null,
+    ): string {
+        return $this->send(
+            'GET',
+            '/invoices/' . FiscalReference::segment($accessKey) . '/xml',
+            query: ['document_type' => $documentType->value],
+            company: $company,
+        );
+    }
+
+    /**
      * The XML (procNFe) of a received NF-e, as raw bytes.
      *
      * Never billed. ApiError 409 with errorCode RECEIVED_XML_NOT_AVAILABLE

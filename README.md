@@ -98,6 +98,9 @@ file_put_contents(
     $invoice->pdf('ACCESS_KEY...', DocumentType::NFSE),
 );
 
+// The authorized XML as text, read from what the API stored.
+$xml = $invoice->xml('ACCESS_KEY...', DocumentType::NFSE);
+
 // What this company issued, newest first. externalReference matches
 // your own id exactly; fields: 'summary' returns a lighter item each.
 $page = $invoice->history(externalReference: 'order-1234', fields: 'summary');
@@ -405,6 +408,17 @@ table could not be read: nothing changed, retry after `Retry-After`.
 API refuse an issuance with `MEI_ACTIVITY_NOT_ALLOWED` or `ACTIVITY_NOT_REGISTERED` as a
 422 `ApiError` instead of a warning. It counts as a change by itself.
 
+### What the company may fill, its numbering and its apps
+
+```php
+$company->nfseProfile(serviceCode: '1.07', competenceDate: '2026-03-05'); // fields and settings the NFS-e takes
+$company->documentCounters();  // the next number per document type and serie
+$company->connectedApps();     // apps authorized on the company, scopes and expiry
+```
+
+Each is a read of the credential's environment and needs `invoice:read`. Both defaults of
+`nfseProfile()` are the company's own service code and today in its city.
+
 ### Activity warnings, `nbs` and `acceptLanguage`
 
 `issue()` returns the result array plus a `warnings` key: always a list, empty when
@@ -612,6 +626,19 @@ bytes, never billed. While only the summary is stored it throws `ApiError` 409 w
 `errorCode` `RECEIVED_XML_NOT_AVAILABLE`; manifest the document to get the full one.
 `PaymentRequiredError` with `RECEIVED_PAYMENT_REQUIRED` means the account cannot pay for it.
 
+`ReceivedInvoices` reads one received document by the `id` the list returns. It needs
+`invoice:read` and takes `company` like `Invoice`.
+
+```php
+use Stackin\ReceivedInvoices;
+
+$received = new ReceivedInvoices(apiKey: '...');
+
+$received->stats(days: 7);          // counts, amount, suppliers, pending answers
+$received->detail($id);             // summary, full NF-e once it arrived, events
+file_put_contents('danfe.pdf', $received->pdf($id)); // 404 until the full XML arrived
+```
+
 Before you answer a document the SEFAZ sends only a **summary** (`resNFe`): access
 key, issuer, amount, date. The **full document** (`nfeProc`) arrives after a
 manifestation, and the `schema` field on each row says which one you hold.
@@ -645,6 +672,20 @@ $ref->search('teclado');                          // every kind at once
 `cfop`, `ncm`, `cest`, `cst`, `csosn`, `issService`, `icmsFuel` and `ibsCbsClass` have accessors. **`kind($name)` reaches anything else**, including a classification published after this release — ask `kinds()` rather than trusting this list.
 
 `metadata` comes back as the API sends it and differs per kind: `utrib` on an NCM, `ncm_code` on a CEST, `tax_type` on a CST, `null` on an ISS service.
+
+### Countries, fields and CEPs
+
+The forms of the dashboard read the same lists. They are reference data: no company is named, and an OAuth token needs `invoice:read`.
+
+```php
+$ref->countries();                    // countries a company can be registered under
+$ref->subdivisions('BR');             // its states
+$ref->fiscalFields('BR');             // what fiscal_fields on Company::update() takes
+$ref->itemFields(DocumentType::NFSE); // the per-item fields of 'nfe' or 'nfse'
+$ref->postalCode('01310-100');        // street, neighborhood, IBGE city code, state
+```
+
+`postalCode()` strips every non-digit and refuses a CEP that is not 8 digits before the call and throws `ApiError` 404 when the address is unknown.
 
 ### Simulating the IBS and CBS
 
@@ -789,6 +830,55 @@ URL, the secret's length and the event names are checked locally; the API also
 refuses a URL that points at a private network. On an OAuth credential every call
 needs `webhook:manage`.
 
+## Integrations
+
+`Integrations` reads what the platforms connected to the company report. Read only: the
+connector writes them, and an OAuth credential needs `integration:read`.
+
+```php
+use Stackin\Integrations;
+
+$integrations = new Integrations(apiKey: '...');
+
+$rows = $integrations->list();                    // a plain list, with order counts
+$integrations->get($rows[0]['id']);
+$integrations->orders($rows[0]['id'], status: 'rejected', page: 1, perPage: 20);
+$integrations->dataRequests($rows[0]['id']);      // personal-data requests, newest first
+```
+
+`orders()` pages by `page` and `perPage`, not by `limit` and `offset`, and `status` is one of
+`Integrations::ORDER_STATUSES`, checked before the call. An id the company does not have is an
+`ApiError` 404 with `errorCode` `integration_not_found`.
+
+## The user behind the token
+
+`Me` reads the person who approved an OAuth token: their profile, the account they bill
+on and their notifications. **An API key belongs to a company, not a person, so every call
+here answers it with `UserRequiredError`** (`403`, `user_required`, an `ApiError`). No company is
+named, and what is listed stays within the companies the token was granted.
+
+```php
+use Stackin\Me;
+
+$me = new Me(apiKey: $oauthToken);
+
+$me->profile();                            // id, e-mail, name, language
+$me->account();                            // the account, its balance, the companies it pays for
+$me->accountUsage();                       // the plan and how much of it is used
+$me->usageDetails();                       // by company and day, the money charged, the renewal
+$me->plans();                              // a plain list
+$me->creditPacks();                        // a plain list
+$me->creditTransactions(limit: 20, type: 'purchase', since: '2026-03-01');
+$me->notifications(limit: 20);             // unread first, with the unread count and the total
+$me->markNotificationRead($id);            // 404 when the inbox does not show it
+$me->markAllNotificationsRead();
+```
+
+The scopes are `account:read` (`profile()`, `account()`), `billing:read` (usage, plans,
+credit transactions and packs) and `notifications`. `accountUsage()` is the account-wide
+usage; the company's own stays `usage()`. `creditTransactions()` is empty unless the user owns
+the account.
+
 ## One credential, several companies
 
 An API key is always one company and needs none of this. An OAuth credential can cover
@@ -904,6 +994,7 @@ $items->reactivate($item['id']);
   - `Stackin\Errors\CompanyRequiredError` — `422`: the credential covers several companies and the request named none. `companies` lists them.
   - `Stackin\Errors\CompanyNotInScopeError` — `403`: the named company is not covered. `companies` lists the ones that are.
   - `Stackin\Errors\InsufficientPermissionError` — `403`: the credential reaches the company but lacks this permission there. `description` reads `needs X, has Y, company=<id>`.
+  - `Stackin\Errors\UserRequiredError` — `403` with `user_required`: an API key called a `Me` route. Those read a person's own data and need an OAuth token a user approved. `description` is the API's explanation.
 - `Stackin\Errors\ClientAlreadyExistsError` — `409` (an `ApiError`): `Clients::create()` or `update()` with a tax id or foreign id the company already has on another client. `clientId` names that client.
 - `Stackin\Errors\ClientInactiveError` — `422` with code `CLIENT_INACTIVE` (an `ApiError`): `issue()` with the `clientId` of a deactivated client. `clientId` names it; `Clients::reactivate()` brings it back.
 - `Stackin\Errors\ClientNotFoundError` — `404` with code `CLIENT_NOT_FOUND` (an `ApiError`): no saved client with that id. `clientId` echoes it.

@@ -12,6 +12,7 @@ use Stackin\Errors\CompanyRequiredError;
 use Stackin\Errors\ConnectionFailedError;
 use Stackin\Errors\InsufficientPermissionError;
 use Stackin\Errors\InvoiceError;
+use Stackin\Errors\UserRequiredError;
 
 final class ErrorsTest extends TestCase
 {
@@ -75,6 +76,15 @@ final class ErrorsTest extends TestCase
 
         $this->assertSame(403, $error->statusCode);
         $this->assertSame('needs a, has b, company=c', $error->description);
+        $this->assertInstanceOf(ApiError::class, $error);
+    }
+
+    public function testUserRequiredErrorCarriesTheDescription(): void
+    {
+        $error = new UserRequiredError(403, 'denied', 'call it with an OAuth token');
+
+        $this->assertSame(403, $error->statusCode);
+        $this->assertSame('call it with an OAuth token', $error->description);
         $this->assertInstanceOf(ApiError::class, $error);
     }
 }
