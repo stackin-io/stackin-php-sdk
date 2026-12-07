@@ -469,6 +469,57 @@ foreach ($found->suggestions as $row) {
 }
 ```
 
+### NF-e fields of NT 2025.002 and the 2026 reform notes
+
+All optional, NF-e only (the API refuses them on an NFS-e) and left out of the request when null. The API takes `issuerIbsCbsRegime`, `paymentLinks`, `simplesActivity`, `netUnitPrice`, `netAmount` and `simplesNational` in homologation now and refuses them in production before 2026-12-14 with `FIELD_NOT_IN_PRODUCTION_YET`; `supplyPlaceIndicator`, `advancePaymentKeys`, `issuerSuframaRegistration` and `referencedDocument` reach production now.
+
+| Where | Argument | Wire | What it is |
+|---|---|---|---|
+| `issue()` and `validate()` | `supplyPlaceIndicator` | `supply_place_indicator` | The 6-digit cIndOp of the IBS/CBS place of supply. |
+| | `advancePaymentKeys` | `advance_payment_keys` | 1 to 99 access keys of the NF-e that billed advance payments this note settles. |
+| | `issuerIbsCbsRegime` | `issuer_ibs_cbs_regime` | The issuer's tpRegimeIBSCBS, `"1"` to `"4"`. |
+| | `issuerSuframaRegistration` | `issuer_suframa_registration` | The issuer's SUFRAMA registration, 8 or 9 digits. |
+| | `paymentLinks` | `payment_links` | 1 to 99 `PaymentLink(transactionId, method, receiverTaxId, pspTaxIdRoot)`. |
+| `Product` | `simplesActivity` | `br.simples_activity` | cAtivSN: `"01"`, `"02"`, `"03"`, `"04"` or `"90"`. |
+| | `netUnitPrice` and `netAmount` | `br.net_unit_price`, `br.net_amount` | vUnComLiq and vProdLiq, sent as a pair. |
+| | `referencedDocument` | `br.referenced_document` | `ReferencedDocument(accessKey, itemNumber)`: the item of another document this line refers to. |
+| `IbsCbs` | `simplesNational` | `br.ibs_cbs.simples_national` | `IbsCbsSimplesNational(cbsRate, ibsRate)`, percentages from 0 to 100. |
+
+```php
+use Stackin\Br\IbsCbs;
+use Stackin\Br\IbsCbsSimplesNational;
+use Stackin\Br\PaymentLink;
+use Stackin\Br\ReferencedDocument;
+
+$invoice->issue(
+    DocumentType::NFE,
+    'Comercial Silva Ltda',
+    '11222333000181',
+    [new Product(
+        description: 'Notebook',
+        amount: 3500.00,
+        ncm: '84713012',
+        cfop: '5102',
+        simplesActivity: '01',
+        netUnitPrice: '3400.00',
+        netAmount: '3400.00',
+        referencedDocument: new ReferencedDocument('35240112345678000190550010000001231234567890', 1),
+        ibsCbs: new IbsCbs(
+            cst: '000',
+            classification: '000001',
+            simplesNational: new IbsCbsSimplesNational(cbsRate: 0.9, ibsRate: 0.1),
+        ),
+    )],
+    $address,
+    supplyPlaceIndicator: '010101',
+    issuerIbsCbsRegime: '2',
+    issuerSuframaRegistration: '123456789',
+    paymentLinks: [new PaymentLink('TX-0001', '17', '11222333000181', '12345678')],
+);
+```
+
+The SDK checks the shapes: lengths, patterns, code sets and the net pair. Which issuer regimes take `simplesActivity` or `simplesNational`, the check digits of the keys and the receiver's CNPJ, duplicated keys and transaction ids, `010104` and `010105` (which need the `retirada` group) and the net amount against the price times the quantity are the API's, answered by name (`IBS_CBS_REGIME_DOES_NOT_FIT_CRT`, `SIMPLES_ACTIVITY_NOT_ALLOWED`, `NET_AMOUNT_MISMATCH`, `REFERENCED_DOCUMENT_*`). The invoice detail returns the stored order-level fields.
+
 ### NFS-e fields of the DPS
 
 All optional, NFS-e only (the API refuses them on an NF-e) and left out of the request when
@@ -508,6 +559,24 @@ $invoice->issue(
             municipalPercent: 2.0,
         ),
         iss: new IssDetails(rate: 2.5, retention: 'tomador'),
+    ),
+);
+```
+
+The NFS-e layout of NT 009 adds fields the API takes in **homologation only**; production refuses them with its layout codes (`FOREIGN_TRADE_FIELD_LAYOUT_UNSUPPORTED`, `DEDUCTIONS_LAYOUT_UNSUPPORTED`, `IBS_CBS_FIELD_LAYOUT_UNSUPPORTED`):
+
+- `ForeignTrade` takes `invoiceNumber` (up to 20 digits), `invoiceAmount`, `importDuimp` (15 characters, in place of `importDeclaration` for `temporaryGoods` 2), `exportDue` (14 characters, in place of `exportRegistration` for 3) and `exchangeContract` (up to 20 digits).
+- `Deductions` takes `foreignTradeAdjustment`: BRL, positive or negative, never 0, only with an export `iss` taxation. It may go alone.
+- `IbsCbs` takes `condominium`, an `IbsCbsCondominium(originalDueDate, charges, discounts)` for the national code 99.05, built from `CondominiumCharge(type, amount, description, details)`, `CondominiumChargeDetail(type, amount, description)` and `CondominiumDiscount(type, amount, description)`. The SDK checks the shapes, the charge and detail type pairing, that a charge with details equals their sum and that no type but `"99"` repeats; the sums against the line amount and discounts are the API's (`IBS_CBS_CONDOMINIUM_*`).
+
+```php
+new IbsCbs(
+    cst: '000',
+    classification: '000001',
+    condominium: new IbsCbsCondominium(
+        originalDueDate: '2026-12-10',
+        charges: [new CondominiumCharge('01', '300.00'), new CondominiumCharge('03', '50.00')],
+        discounts: [new CondominiumDiscount('1', '10.00', 'Early payment')],
     ),
 );
 ```
