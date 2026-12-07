@@ -196,8 +196,8 @@ final class Invoice extends Client
             $list[] = Check::requiredPattern(
                 is_string($key) ? $key : null,
                 "advance_payment_keys[{$index}]",
-                '/^\d{44}$/',
-                'the 44-digit access key of an NF-e',
+                '/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/D',
+                'the 44-character access key of an NF-e',
             );
         }
 
@@ -496,7 +496,9 @@ final class Invoice extends Client
      * $supplyPlaceIndicator is the 6-digit cIndOp of the IBS/CBS place of
      * supply, $advancePaymentKeys the 1 to 99 access keys of the NF-e that
      * billed advance payments this note settles (gPagAntecipado),
-     * $issuerIbsCbsRegime the issuer's tpRegimeIBSCBS ("1" to "4"),
+     * $issuerIbsCbsRegime the issuer's tpRegimeIBSCBS ("1" to "4", NT 2026.005
+     * item 2.1; left out for a Simples Nacional issuer outside the regular
+     * IBS/CBS regime),
      * $issuerSuframaRegistration the issuer's 8 or 9 digit SUFRAMA
      * registration (ISUFEmit) and $paymentLinks the 1 to 99 PaymentLink
      * transactions the note is tied to (gPgtoVinc). The API refuses

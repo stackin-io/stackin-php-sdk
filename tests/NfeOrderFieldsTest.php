@@ -121,6 +121,23 @@ final class NfeOrderFieldsTest extends TestCase
         );
     }
 
+    public function testAdvancePaymentKeysTakeAnAlphanumericKey(): void
+    {
+        $key = '352401' . '12AB34CD56EF' . '55001000000123123456789012';
+
+        $body = $this->issued(['advancePaymentKeys' => [$key]]);
+
+        $this->assertSame([$key], $body['advance_payment_keys']);
+    }
+
+    public function testAdvancePaymentKeysRefuseLettersOutsideTheCnpjPart(): void
+    {
+        $this->expectException(InvoiceError::class);
+        $this->expectExceptionMessageMatches('/advance_payment_keys\[0\]/');
+
+        $this->issued(['advancePaymentKeys' => ['35240112345678000190A50010000001231234567890']]);
+    }
+
     public function testValidateSendsTheSameFields(): void
     {
         $this->invoice()->validate(

@@ -96,6 +96,22 @@ final class NfeItemFieldsTest extends TestCase
         new ReferencedDocument(self::KEY, $number);
     }
 
+    public function testReferencedDocumentTakesAnAlphanumericKey(): void
+    {
+        $key = '352401' . '12AB34CD56EF' . '55001000000123123456789012';
+
+        $this->assertSame(44, strlen($key));
+        $this->assertSame($key, (new ReferencedDocument($key))->toArray()['access_key']);
+    }
+
+    public function testReferencedDocumentRefusesLettersOutsideTheCnpjPart(): void
+    {
+        $this->expectException(InvoiceError::class);
+        $this->expectExceptionMessageMatches('/access_key/');
+
+        new ReferencedDocument('35240112345678000190A50010000001231234567890');
+    }
+
     public function testReferencedDocumentRefusesAShortKey(): void
     {
         $this->expectException(InvoiceError::class);

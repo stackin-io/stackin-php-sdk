@@ -6,7 +6,7 @@ namespace Stackin\Br;
 
 /**
  * The item of another document an NF-e line refers to (det/DFeReferenciado):
- * `accessKey` is the 44-digit key of the referenced document, of any model,
+ * `accessKey` is the 44-character key of the referenced document, of any model,
  * and `itemNumber` its line, 1 to 990.
  */
 final class ReferencedDocument
@@ -20,8 +20,8 @@ final class ReferencedDocument
         $this->accessKey = Check::requiredPattern(
             $accessKey,
             'referenced_document.access_key',
-            '/^\d{44}$/',
-            'the 44-digit access key',
+            '/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/D',
+            'the 44-character access key',
         );
 
         if ($itemNumber !== null) {

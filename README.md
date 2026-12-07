@@ -477,7 +477,7 @@ All optional, NF-e only (the API refuses them on an NFS-e) and left out of the r
 |---|---|---|---|
 | `issue()` and `validate()` | `supplyPlaceIndicator` | `supply_place_indicator` | The 6-digit cIndOp of the IBS/CBS place of supply. |
 | | `advancePaymentKeys` | `advance_payment_keys` | 1 to 99 access keys of the NF-e that billed advance payments this note settles. |
-| | `issuerIbsCbsRegime` | `issuer_ibs_cbs_regime` | The issuer's tpRegimeIBSCBS, `"1"` to `"4"`. |
+| | `issuerIbsCbsRegime` | `issuer_ibs_cbs_regime` | The issuer's tpRegimeIBSCBS, `"1"` to `"4"` (NT 2026.005 item 2.1): `"1"` a Simples Nacional issuer that opted for the regular IBS/CBS regime, `"2"` to `"4"` a regime normal issuer with a pending Simples Nacional option. Left out for a Simples Nacional issuer outside the regular regime. |
 | | `issuerSuframaRegistration` | `issuer_suframa_registration` | The issuer's SUFRAMA registration, 8 or 9 digits. |
 | | `paymentLinks` | `payment_links` | 1 to 99 `PaymentLink(transactionId, method, receiverTaxId, pspTaxIdRoot)`. |
 | `Product` | `simplesActivity` | `br.simples_activity` | cAtivSN: `"01"`, `"02"`, `"03"`, `"04"` or `"90"`. |
