@@ -47,6 +47,13 @@ use Stackin\Errors\InvoiceError;
  *
  * `ibsCbs` is the IBS/CBS group, sent under `br.ibs_cbs`: an `IbsCbs`, or
  * the same keys as a plain array.
+ *
+ * NF-e only, sent under `br` and left out when null: `simplesActivity` is the
+ * cAtivSN of the Simples Nacional activity ("01", "02", "03", "04" or "90"),
+ * `netUnitPrice` and `netAmount` the vUnComLiq and vProdLiq values without
+ * taxes, which go together, and `referencedDocument` the item of another
+ * document this line refers to. The API refuses `simplesActivity`,
+ * `netUnitPrice` and `netAmount` in production before 2026-12-14.
  */
 final class Product
 {
@@ -95,6 +102,10 @@ final class Product
         public readonly ?string $municipalServiceCode = null,
         public readonly ?string $internalCode = null,
         public readonly float|string|null $conditionalDiscount = null,
+        public readonly ?string $simplesActivity = null,
+        public readonly float|string|null $netUnitPrice = null,
+        public readonly float|string|null $netAmount = null,
+        public readonly ?ReferencedDocument $referencedDocument = null,
     ) {
         Decimals::optional($netWeight, 'netWeight');
         Decimals::optional($grossWeight, 'grossWeight');
@@ -118,6 +129,14 @@ final class Product
             999999999999999.99,
             2,
         );
+        Check::choice($simplesActivity, 'simplesActivity', ['01', '02', '03', '04', '90']);
+        Decimals::optional($netUnitPrice, 'netUnitPrice');
+        Decimals::optional($netAmount, 'netAmount');
+
+        if (($netUnitPrice === null) !== ($netAmount === null)) {
+            throw new InvoiceError('send netUnitPrice and netAmount together');
+        }
+
         if ($description === null && $itemId === null) {
             throw new InvoiceError('description is required unless itemId is given');
         }
@@ -270,6 +289,10 @@ final class Product
                     ? $this->ibsCbs->toArray()
                     : $this->ibsCbs,
                 'fuel' => $this->fuel?->toArray(),
+                'simples_activity' => $this->simplesActivity,
+                'net_unit_price' => Decimals::optional($this->netUnitPrice, 'netUnitPrice'),
+                'net_amount' => Decimals::optional($this->netAmount, 'netAmount'),
+                'referenced_document' => $this->referencedDocument?->toArray(),
             ],
             static fn (mixed $value): bool => $value !== null,
         );
@@ -323,7 +346,8 @@ final class Product
         'ncm', 'cfop', 'cest', 'nve_codes', 'ind_escala', 'manufacturer_cnpj',
         'tax_benefit_code', 'presumed_credits', 'ex_tipi',
         'import_content_control_number', 'recopi_number', 'ibs_cbs', 'tax',
-        'fuel', 'extra_groups',
+        'fuel', 'extra_groups', 'simples_activity', 'net_unit_price', 'net_amount',
+        'referenced_document',
     ];
 
     /**

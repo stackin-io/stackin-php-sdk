@@ -30,6 +30,13 @@ use Stackin\Errors\InvoiceError;
  * (dest), `realEstate` (imovel), `movableGoods` (bensMoveis, 1 to 1000),
  * `regularTaxation` (gTribRegular), `deferral` (gDif) and `presumedCredit`
  * (cCredPres, two digits).
+ *
+ * `simplesNational` (gTribSN) is NF-e only: the IBS and CBS rates of a Simples
+ * Nacional issuer. Sent alone, without the three rates, the item carries no
+ * gIBSCBS. The API refuses it in production before 2026-12-14.
+ *
+ * `condominium` (condominios) is NFS-e only, for the national code 99.05, and
+ * the API takes it in homologation only.
  */
 final class IbsCbs
 {
@@ -60,6 +67,8 @@ final class IbsCbs
         public readonly ?IbsCbsRegularTaxation $regularTaxation = null,
         public readonly ?IbsCbsDeferral $deferral = null,
         public readonly ?string $presumedCredit = null,
+        public readonly ?IbsCbsSimplesNational $simplesNational = null,
+        public readonly ?IbsCbsCondominium $condominium = null,
     ) {
         if ($operationIndicator !== null && preg_match('/^\d{6}$/', $operationIndicator) !== 1) {
             throw new InvoiceError('operationIndicator must be 6 digits');
@@ -130,6 +139,8 @@ final class IbsCbs
                 'regular_taxation' => $this->regularTaxation?->toArray(),
                 'deferral' => $this->deferral?->toArray(),
                 'presumed_credit' => $this->presumedCredit,
+                'simples_national' => $this->simplesNational?->toArray(),
+                'condominium' => $this->condominium?->toArray(),
             ],
             static fn (mixed $value): bool => $value !== null,
         );

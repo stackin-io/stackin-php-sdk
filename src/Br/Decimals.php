@@ -35,4 +35,15 @@ final class Decimals
     ): ?string {
         return $value === null ? null : self::format($value, $field, $places);
     }
+
+    public static function signed(float|string $value, string $field, ?int $places = null): string
+    {
+        $text = is_float($value)
+            ? rtrim(rtrim(number_format($value, 10, '.', ''), '0'), '.')
+            : trim($value);
+        $negative = str_starts_with($text, '-');
+        $plain = Decimals::format($negative ? substr($text, 1) : $text, $field, $places);
+
+        return $negative ? '-' . $plain : $plain;
+    }
 }

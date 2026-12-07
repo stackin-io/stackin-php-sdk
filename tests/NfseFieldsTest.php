@@ -568,7 +568,10 @@ final class NfseFieldsTest extends TestCase
                 fn () => new References(orderItems: array_fill(0, 100, 'a')),
                 'at most 99',
             ],
-            'deductions empty' => [fn () => new Deductions(), 'needs percent, amount or documents'],
+            'deductions empty' => [
+                fn () => new Deductions(),
+                'needs percent, amount, documents or foreign_trade_adjustment',
+            ],
             'deductions both' => [fn () => new Deductions(percent: 1, amount: 1), 'not both'],
             'document type' => [
                 fn () => new DeductionDocument(10, '2026-01-01', 1, 1, nfseKey: self::KEY),

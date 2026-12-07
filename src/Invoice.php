@@ -12,6 +12,7 @@ use Stackin\Br\Decimals;
 use Stackin\Br\Intermediary;
 use Stackin\Br\NfseDetails;
 use Stackin\Br\Payment;
+use Stackin\Br\PaymentLink;
 use Stackin\Br\Product;
 use Stackin\Br\Transport;
 use Stackin\Errors\ApiError;
@@ -177,6 +178,52 @@ final class Invoice extends Client
     }
 
     /**
+     * @param array<array-key, mixed>|null $keys
+     * @return list<string>|null
+     */
+    private static function advancePaymentKeys(?array $keys): ?array
+    {
+        if ($keys === null) {
+            return null;
+        }
+
+        if ($keys === [] || count($keys) > 99) {
+            throw new InvoiceError('advance_payment_keys takes 1 to 99 access keys');
+        }
+
+        $list = [];
+        foreach (array_values($keys) as $index => $key) {
+            $list[] = Check::requiredPattern(
+                is_string($key) ? $key : null,
+                "advance_payment_keys[{$index}]",
+                '/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/D',
+                'the 44-character access key of an NF-e',
+            );
+        }
+
+        return $list;
+    }
+
+    /**
+     * @param PaymentLink[]|null $links
+     * @return list<array<string, mixed>>|null
+     */
+    private static function paymentLinksPayload(?array $links): ?array
+    {
+        if ($links === null) {
+            return null;
+        }
+
+        if ($links === []) {
+            throw new InvoiceError('payment_links takes 1 to 99 entries');
+        }
+
+        $checked = Check::objects($links, 'payment_links', 99, PaymentLink::class);
+
+        return Check::arrays($checked);
+    }
+
+    /**
      * @param array<string, mixed> $group
      * @return array<string, mixed>|null
      */
@@ -189,6 +236,8 @@ final class Invoice extends Client
      * @param Product[] $items
      * @param string[]|null $referencedKeys
      * @param Payment[]|null $payments
+     * @param string[]|null $advancePaymentKeys
+     * @param PaymentLink[]|null $paymentLinks
      * @return array<string, mixed>
      */
     private static function issuePayload(
@@ -222,6 +271,11 @@ final class Invoice extends Client
         ?NfseDetails $nfse = null,
         ?DateTimeInterface $contingencyStartedAt = null,
         ?string $contingencyReason = null,
+        ?string $supplyPlaceIndicator = null,
+        ?array $advancePaymentKeys = null,
+        ?string $issuerIbsCbsRegime = null,
+        ?string $issuerSuframaRegistration = null,
+        ?array $paymentLinks = null,
     ): array {
         $registration = Check::pattern(
             Check::unmask($recipientMunicipalRegistration),
@@ -329,6 +383,25 @@ final class Invoice extends Client
             'recipient_municipal_registration' => $registration,
             'foreign_id_missing_reason' => $foreignIdMissingReason,
             'nfse' => $nfse === null ? null : self::nonEmpty($nfse->toArray()),
+            'supply_place_indicator' => Check::pattern(
+                $supplyPlaceIndicator,
+                'supply_place_indicator',
+                '/^\d{6}$/',
+                '6 digits',
+            ),
+            'advance_payment_keys' => self::advancePaymentKeys($advancePaymentKeys),
+            'issuer_ibs_cbs_regime' => Check::choice(
+                $issuerIbsCbsRegime,
+                'issuer_ibs_cbs_regime',
+                ['1', '2', '3', '4'],
+            ),
+            'issuer_suframa_registration' => Check::pattern(
+                $issuerSuframaRegistration,
+                'issuer_suframa_registration',
+                '/^\d{8,9}$/',
+                '8 or 9 digits',
+            ),
+            'payment_links' => self::paymentLinksPayload($paymentLinks),
         ];
         foreach ($optional as $key => $value) {
             if ($value !== null) {
@@ -419,6 +492,20 @@ final class Invoice extends Client
      * them are the API's, answered by name. The API refuses all of them on
      * an NFS-e.
      *
+     * NF-e only too, each left out of the request when null:
+     * $supplyPlaceIndicator is the 6-digit cIndOp of the IBS/CBS place of
+     * supply, $advancePaymentKeys the 1 to 99 access keys of the NF-e that
+     * billed advance payments this note settles (gPagAntecipado),
+     * $issuerIbsCbsRegime the issuer's tpRegimeIBSCBS ("1" to "4", NT 2026.005
+     * item 2.1; left out for a Simples Nacional issuer outside the regular
+     * IBS/CBS regime),
+     * $issuerSuframaRegistration the issuer's 8 or 9 digit SUFRAMA
+     * registration (ISUFEmit) and $paymentLinks the 1 to 99 PaymentLink
+     * transactions the note is tied to (gPgtoVinc). The API refuses
+     * $issuerIbsCbsRegime and $paymentLinks in production before
+     * 2026-12-14 (FIELD_NOT_IN_PRODUCTION_YET); homologation takes them now.
+     * Which issuer regimes and place codes fit is the API's to answer.
+     *
      * NFS-e only, each left out of the request when null:
      * $recipientMunicipalRegistration is the tomador's inscrição municipal
      * (toma/IM, up to 15 letters or digits, masks dropped),
@@ -430,6 +517,8 @@ final class Invoice extends Client
      * @param Product[] $items
      * @param string[]|null $referencedKeys
      * @param Payment[]|null $payments
+     * @param string[]|null $advancePaymentKeys
+     * @param PaymentLink[]|null $paymentLinks
      * @return array<string, mixed>
      */
     public function issue(
@@ -466,6 +555,11 @@ final class Invoice extends Client
         ?NfseDetails $nfse = null,
         ?DateTimeInterface $contingencyStartedAt = null,
         ?string $contingencyReason = null,
+        ?string $supplyPlaceIndicator = null,
+        ?array $advancePaymentKeys = null,
+        ?string $issuerIbsCbsRegime = null,
+        ?string $issuerSuframaRegistration = null,
+        ?array $paymentLinks = null,
     ): array {
         $payload = self::issuePayload(
             $documentType,
@@ -498,6 +592,11 @@ final class Invoice extends Client
             $nfse,
             $contingencyStartedAt,
             $contingencyReason,
+            $supplyPlaceIndicator,
+            $advancePaymentKeys,
+            $issuerIbsCbsRegime,
+            $issuerSuframaRegistration,
+            $paymentLinks,
         );
 
         $body = $this->send(
@@ -536,6 +635,8 @@ final class Invoice extends Client
      * @param Product[] $items
      * @param string[]|null $referencedKeys
      * @param Payment[]|null $payments
+     * @param string[]|null $advancePaymentKeys
+     * @param PaymentLink[]|null $paymentLinks
      */
     public function validate(
         DocumentType $documentType,
@@ -570,6 +671,11 @@ final class Invoice extends Client
         ?NfseDetails $nfse = null,
         ?DateTimeInterface $contingencyStartedAt = null,
         ?string $contingencyReason = null,
+        ?string $supplyPlaceIndicator = null,
+        ?array $advancePaymentKeys = null,
+        ?string $issuerIbsCbsRegime = null,
+        ?string $issuerSuframaRegistration = null,
+        ?array $paymentLinks = null,
     ): ValidationResult {
         $payload = self::issuePayload(
             $documentType,
@@ -602,6 +708,11 @@ final class Invoice extends Client
             $nfse,
             $contingencyStartedAt,
             $contingencyReason,
+            $supplyPlaceIndicator,
+            $advancePaymentKeys,
+            $issuerIbsCbsRegime,
+            $issuerSuframaRegistration,
+            $paymentLinks,
         );
 
         try {
