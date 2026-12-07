@@ -364,6 +364,19 @@ final class Nt009FieldsTest extends TestCase
         $build();
     }
 
+    public function testTheChargeTypesAreDocumentedWithTheOfficialLabels(): void
+    {
+        $doc = (string) (new \ReflectionClass(CondominiumCharge::class))->getDocComment();
+
+        $labels = ['Ordinário', 'Privativo', 'FPP', 'Impostos e Taxas', 'Fundo de Reserva'];
+
+        foreach ($labels as $label) {
+            $this->assertStringContainsString($label, $doc);
+        }
+
+        $this->assertStringNotContainsString('extraordinary', $doc);
+    }
+
     public function testAnyDetailTypeFitsChargeNinetyNine(): void
     {
         $charge = new CondominiumCharge('99', '3.00', 'Other', [

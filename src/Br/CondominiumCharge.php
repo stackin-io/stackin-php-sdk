@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Stackin\Br;
 
 /**
- * One condominium charge (gCobranca). `type` is the tpCobranca: "01" ordinary
- * fee, "02" extraordinary fee, "03" fund, "04" individual consumption, "05"
- * penalty and charges, "99" other, which needs `description`. With `details`
- * (1 to 20) the amount equals their sum, and each detail's type is one the
- * charge's type takes.
+ * One condominium charge (gCobranca). `type` is the tpCobranca: "01" Ordinário,
+ * "02" Privativo, "03" FPP (Fundo de Promoção e Propaganda), "04"
+ * Impostos e Taxas, "05" Fundo de Reserva, "99" Outra Cobrança, which needs
+ * `description`. With `details` (1 to 20) the amount equals their sum, and
+ * each detail's type is one the charge's type takes.
  */
 final class CondominiumCharge
 {
