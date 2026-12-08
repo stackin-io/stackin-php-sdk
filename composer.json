@@ -1,9 +1,9 @@
 {
     "name": "stackin-io/stackin-php-sdk",
-    "description": "Official PHP SDK for the stackin fiscal document API — issue, consult, cancel NF-e and NFS-e.",
+    "description": "PHP SDK for issuing, consulting and cancelling Brazilian NF-e and NFS-e (nota fiscal eletrônica) with IBS/CBS support. No certificates, XML or SOAP.",
     "type": "library",
     "license": "MIT",
-    "homepage": "https://docs.stackin.io",
+    "homepage": "https://docs.stackin.io/blog/php-sdk",
     "keywords": [
         "nfe",
         "nfse",
@@ -13,7 +13,16 @@
         "fiscal-document",
         "brazil",
         "sefaz",
-        "e-invoicing"
+        "e-invoicing",
+        "nf-e",
+        "nfs-e",
+        "sdk",
+        "api-client",
+        "stackin",
+        "ibs",
+        "cbs",
+        "reforma-tributaria",
+        "emissao-nfe"
     ],
     "support": {
         "issues": "https://github.com/stackin-io/stackin-php-sdk/issues",

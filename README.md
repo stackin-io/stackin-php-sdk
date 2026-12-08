@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/stackin-io/stackin-python-sdk/master/docs/assets/stackin.png" width="120" />
+<img alt="stackin PHP SDK for NF-e and NFS-e" src="https://raw.githubusercontent.com/stackin-io/stackin-python-sdk/master/docs/assets/stackin.png" width="120" />
 
 **Integrate once. Issue everywhere.**
 
@@ -8,15 +8,17 @@
 [![Packagist](https://img.shields.io/packagist/v/stackin-io/stackin-php-sdk?style=flat-square)](https://packagist.org/packages/stackin-io/stackin-php-sdk)
 [![License](https://img.shields.io/badge/license-MIT-informational?style=flat-square)](https://github.com/stackin-io/stackin-php-sdk)
 
-[API Reference](https://docs.stackin.io) · [PHP SDK guide](https://docs.stackin.io/blog/php-sdk)
+[stackin API reference for NF-e and NFS-e](https://docs.stackin.io) · [PHP SDK guide for NF-e and NFS-e](https://docs.stackin.io/blog/php-sdk)
 
 </div>
 
 ---
 
-# stackin
+# stackin — PHP SDK for NF-e and NFS-e (nota fiscal eletrônica)
 
-Official PHP SDK for fiscal document issuance — a handful of business fields, nothing about certificates, XML, XSD, signing or SOAP. The API resolves all of that from the issuer's own configuration, identified by `api_key`.
+Official PHP SDK for the stackin API: issue, consult, cancel, correct and reissue Brazilian electronic invoices — NF-e (nota fiscal eletrônica, authorized by the SEFAZ) and NFS-e (nota fiscal de serviço eletrônica) — with IBS/CBS tax reform fields and simulation. A handful of business fields, nothing about certificates, XML, XSD, signing or SOAP. The API resolves all of that from the issuer's own configuration, identified by `api_key`.
+
+> **Em português:** SDK PHP para emitir NF-e e NFS-e com uma única chave de API, sem lidar com certificado digital, XML, assinatura ou SOAP. Emita, consulte, cancele e corrija notas fiscais eletrônicas, e use os campos e a simulação de IBS e CBS da reforma tributária. Instalação: `composer require stackin-io/stackin-php-sdk`.
 
 **One class, `Invoice`** — `issue()`/`consult()`/`cancel()`/`reissue()`/`correct()`/`invalidate()`/`pdf()`/`history()`/`submissions()`/`received()`/`syncReceived()`/`manifest()`, nothing else to instantiate. Each line item is a `Br\Product` — `description`/`amount` apply to any document type; `ncm`/`cfop` (plus everything else on `Product`: `cest`, tax groups, presumed credits...) are Brazil-specific and required per item for NFE, ignored for NFSE.
 
