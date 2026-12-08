@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.33.1 — 2026-12-08
+
+### Docs
+- improve search discoverability of the php SDK (#85)
+
+### Chores
+- remove internal references (#83)
+
 ## v0.33.0 — 2026-12-07
 
 ### Features
