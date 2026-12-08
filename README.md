@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="stackin PHP SDK for NF-e and NFS-e" src="https://raw.githubusercontent.com/stackin-io/stackin-python-sdk/master/docs/assets/stackin.png" width="120" />
+<img alt="stackin PHP SDK for NF-e and NFS-e" src="https://raw.githubusercontent.com/stackin-io/stackin-php-sdk/master/docs/assets/stackin.png" width="120" />
 
 **Integrate once. Issue everywhere.**
 
