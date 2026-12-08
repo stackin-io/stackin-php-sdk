@@ -3,12 +3,12 @@
 ## v0.33.0 — 2026-12-07
 
 ### Features
-- optional NF-e and NFS-e fiscal fields of stackin-api#1240 (#80)
+- optional NF-e and NFS-e fiscal fields (#80)
 
 ## v0.32.0 — 2026-12-03
 
 ### Features
-- **clients:** methods for the public read routes of stackin-api 0.75.0 (#77)
+- **clients:** methods for the public read routes of the API 0.75.0 (#77)
 
 ## v0.31.0 — 2026-12-03
 
@@ -31,7 +31,7 @@
 
 ### CI
 - **publish:** build and publish the release tag, commit nothing back (#64)
-- **publish:** publish when Action Platform deploys a release (#64)
+- **publish:** publish when a release is deployed (#64)
 
 ### Chores
 - **platform:** declare scopes and the deploy targets the platform observes
@@ -103,7 +103,7 @@
 ## v0.22.1 — 2026-11-22
 
 ### Docs
-- **readme:** client email and phone are written into the fiscal document (stackin-io/stackin-api#661)
+- **readme:** client email and phone are written into the fiscal document
 
 ## v0.22.0 — 2026-11-22
 
@@ -119,25 +119,25 @@
 ## v0.21.0 — 2026-11-22
 
 ### Features
-- **items:** create() and upsert(), arrays like Clients, ItemAlreadyExistsError, ITEM_TAX_REGIME_MISMATCH (stackin-api#642)
-- **items:** items catalog resource and item_id on issue (stackin-io/stackin-api#642)
+- **items:** create() and upsert(), arrays like Clients, ItemAlreadyExistsError, ITEM_TAX_REGIME_MISMATCH
+- **items:** items catalog resource and item_id on issue
 
 ### Bug Fixes
-- **items:** unitPrice takes a decimal string and is sent as one (stackin-api#642)
+- **items:** unitPrice takes a decimal string and is sent as one
 
 ### Style
 - **items:** wrap two lines over 100 characters
 
 ### Chores
-- **gitignore:** block certificate, key and .env files (stackin-io/devops#47)
+- **gitignore:** block certificate, key and .env files
 
 ## v0.20.0 — 2026-11-21
 
 ### Features
-- **company:** update() fixes the issuer address and fiscal fields (stackin-api#554)
+- **company:** update() fixes the issuer address and fiscal fields
 
 ### Docs
-- **readme:** Company::update() and the readiness breakdown (stackin-api#554)
+- **readme:** Company::update() and the readiness breakdown
 
 ## v0.19.0 — 2026-11-20
 
@@ -171,15 +171,15 @@
 ## v0.17.0 — 2026-11-17
 
 ### Features
-- **clients:** clients resource and client_id on issue (stackin-io/stackin-api#380)
+- **clients:** clients resource and client_id on issue
 
 ### Docs
-- **readme:** saved clients section (stackin-io/stackin-api#380)
+- **readme:** saved clients section
 
 ## v0.16.0 — 2026-11-17
 
 ### Features
-- **br:** add IbsCbs group with rate reductions (stackin-io/stackin-api#326)
+- **br:** add IbsCbs group with rate reductions
 
 ## v0.15.0 — 2026-11-16
 
@@ -243,7 +243,7 @@
 - **lint:** pass src and tests to phpcs explicitly
 
 ### Chores
-- **platform:** install action-platform
+- **platform:** add project manifest
 
 # Changelog — stackin (PHP SDK)
 
