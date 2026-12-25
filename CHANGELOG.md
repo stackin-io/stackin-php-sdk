@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.34.0 — 2026-12-25
+
+### Features
+- **company:** received sync, CPF address setting and document counter updates (#87) (#88)
+
 ## v0.33.1 — 2026-12-08
 
 ### Docs
