@@ -13,11 +13,11 @@ use stdClass;
 /**
  * The issuer itself: fixes what readiness() reports missing, and reads
  * what the company may fill, where its numbering stands and which apps
- * act for it.
+ * act for it. The owner also sets the next document number.
  *
  * Company data, so every method takes $company for one call over the
- * client's own. update() needs company:write on an OAuth credential; the
- * reads need invoice:read.
+ * client's own. update() and setDocumentCounter() need company:write on an
+ * OAuth credential; the reads need invoice:read.
  */
 final class Company extends Client
 {
@@ -48,7 +48,10 @@ final class Company extends Client
         'iss_rate',
         'municipal_registration',
         'special_tax_regime',
+        'nfse_recipient_cpf_address',
     ];
+
+    private const MAX_DOCUMENT_NUMBER = 999_999_999;
 
     /** The percentage settings: lowest value, whether it is excluded, highest. */
     private const PERCENT_SETTINGS = [
@@ -66,7 +69,11 @@ final class Company extends Client
         'simples_apuracao' => ['1', '2', '3'],
         'simples_apuracao_ibs_cbs' => ['1', '3'],
         'special_tax_regime' => ['0', '1', '2', '3', '4', '5', '6', '9'],
+        'nfse_recipient_cpf_address' => ['1', '0'],
     ];
+
+    /** The coded fiscal fields an empty string clears. */
+    private const CLEARABLE_CODES = ['special_tax_regime', 'nfse_recipient_cpf_address'];
 
     /**
      * Fixes the issuer's address and, for the company owner, its fiscal
@@ -81,8 +88,10 @@ final class Company extends Client
      * approximate_tax_simples_percent (0 to 99.99), approximate_tax_federal_percent,
      * approximate_tax_state_percent and approximate_tax_municipal_percent (0 to
      * 100), iss_rate (above 0, at most 5; two decimals, a comma accepted),
-     * municipal_registration (up to 15 letters or digits) and
-     * special_tax_regime (0, 1, 2, 3, 4, 5, 6 or 9). Those seven are cleared
+     * municipal_registration (up to 15 letters or digits),
+     * special_tax_regime (0, 1, 2, 3, 4, 5, 6 or 9) and
+     * nfse_recipient_cpf_address ('1' sends the address of a recipient
+     * identified by CPF, the default; '0' leaves it out). Those eight are cleared
      * by an empty string; null leaves them alone. Anyone but the owner is
      * refused with an ApiError 403. Any other key is refused here, before the
      * call. Null values are left out, and a call with nothing changes nothing
@@ -92,6 +101,10 @@ final class Company extends Client
      * issuance with MEI_ACTIVITY_NOT_ALLOWED or ACTIVITY_NOT_REGISTERED as a
      * 422 instead of a warning; false turns it back off. It is sent only when
      * not null.
+     *
+     * $receivedSyncEnabled (owner only) false stops every read of received
+     * NF-e: nothing new is stored or billed, and the notes already received
+     * stay listed. true resumes from where it stopped.
      *
      * Returns every readiness() field plus address and fiscal_fields as
      * stored, so it says whether the company can issue now.
@@ -105,11 +118,16 @@ final class Company extends Client
         ?array $fiscalFields = null,
         ?string $company = null,
         ?bool $blockActivityMismatch = null,
+        ?bool $receivedSyncEnabled = null,
     ): array {
         $payload = [];
 
         if ($blockActivityMismatch !== null) {
             $payload['block_activity_mismatch'] = $blockActivityMismatch;
+        }
+
+        if ($receivedSyncEnabled !== null) {
+            $payload['received_sync_enabled'] = $receivedSyncEnabled;
         }
 
         $address = self::group('address', $address, self::ADDRESS_KEYS);
@@ -134,7 +152,7 @@ final class Company extends Client
             foreach (self::FISCAL_CODES as $key => $allowed) {
                 if (
                     isset($fiscal[$key])
-                    && ($fiscal[$key] !== '' || $key !== 'special_tax_regime')
+                    && ($fiscal[$key] !== '' || !in_array($key, self::CLEARABLE_CODES, true))
                     && !in_array($fiscal[$key], $allowed, true)
                 ) {
                     throw new InvoiceError(
@@ -192,6 +210,43 @@ final class Company extends Client
     public function documentCounters(?string $company = null): array
     {
         return $this->requestList('/company/document-counters', company: $company);
+    }
+
+    /**
+     * Sets the number the next document of a type and serie will take, for
+     * a company whose numbers were already used elsewhere.
+     *
+     * $nextNumber (1 to 999999999) replaces the current one, higher or
+     * lower, and is not checked against the authority. $series has 1 to 3
+     * characters. The counter is shared by homologation and production.
+     * Anyone but the company owner is refused with an ApiError 403.
+     *
+     * @return array<string, mixed> the counter as stored
+     */
+    public function setDocumentCounter(
+        DocumentType $documentType,
+        int $nextNumber,
+        string $series = '1',
+        ?string $company = null,
+    ): array {
+        if (preg_match('/^.{1,3}$/su', $series) !== 1) {
+            throw new InvoiceError('series must have 1 to 3 characters');
+        }
+
+        if ($nextNumber < 1 || $nextNumber > self::MAX_DOCUMENT_NUMBER) {
+            throw new InvoiceError('nextNumber must be from 1 to ' . self::MAX_DOCUMENT_NUMBER);
+        }
+
+        return $this->request(
+            'PUT',
+            '/company/document-counters',
+            json: [
+                'document_type' => $documentType->value,
+                'series' => $series,
+                'next_number' => $nextNumber,
+            ],
+            company: $company,
+        );
     }
 
     /**
