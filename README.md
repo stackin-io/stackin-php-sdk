@@ -410,6 +410,22 @@ table could not be read: nothing changed, retry after `Retry-After`.
 API refuse an issuance with `MEI_ACTIVITY_NOT_ALLOWED` or `ACTIVITY_NOT_REGISTERED` as a
 422 `ApiError` instead of a warning. It counts as a change by itself.
 
+Two more settings are the owner's alone:
+
+```php
+$company->update(
+    fiscalFields: ['nfse_recipient_cpf_address' => '0'], // leave a CPF recipient's address out of the NFS-e
+    receivedSyncEnabled: false,                          // stop reading received NF-e
+);
+```
+
+`receivedSyncEnabled: false` stops every read of received NF-e: nothing new is stored or
+billed, and the notes already received stay listed. `true` resumes from where it stopped.
+`nfse_recipient_cpf_address` is `'1'` to send the address of a recipient identified by CPF
+(the default), `'0'` to leave it out and `''` to clear the setting; it is still sent when the
+recipient withholds the ISS or the IBS/CBS group places the supply at the recipient's address.
+`readiness()` answers both as stored: `received_sync_enabled` and `fiscal_fields`.
+
 ### What the company may fill, its numbering and its apps
 
 ```php
@@ -420,6 +436,19 @@ $company->connectedApps();     // apps authorized on the company, scopes and exp
 
 Each is a read of the credential's environment and needs `invoice:read`. Both defaults of
 `nfseProfile()` are the company's own service code and today in its city.
+
+When the numbers were already used elsewhere, the owner sets the next one:
+
+```php
+use Stackin\DocumentType;
+
+$company->setDocumentCounter(DocumentType::NFE, 1501, series: '1'); // PUT /company/document-counters
+```
+
+`$nextNumber` (1 to 999999999) replaces the current one, higher or lower, and is not checked
+against the authority. `$series` (1 to 3 characters) defaults to `'1'`. The counter is shared
+by homologation and production. Anyone but the company owner gets an `ApiError` 403, and an
+OAuth credential needs `company:write`.
 
 ### Activity warnings, `nbs` and `acceptLanguage`
 

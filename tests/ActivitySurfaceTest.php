@@ -17,6 +17,7 @@ use Stackin\Client;
 use Stackin\Company;
 use Stackin\DocumentType;
 use Stackin\Errors\ApiError;
+use Stackin\Errors\InvoiceError;
 use Stackin\Invoice;
 use Stackin\Items;
 use Stackin\ValidationResult;
@@ -252,6 +253,37 @@ final class ActivitySurfaceTest extends TestCase
 
         $this->expectException(TypeError::class);
         $company->update(blockActivityMismatch: $notABool);
+    }
+
+    public function testReceivedSyncEnabledIsSentAsTrueAndFalse(): void
+    {
+        foreach ([true, false] as $value) {
+            $company = $this->wire(new Company(apiKey: 'k', baseUrl: self::URL), ['ready' => true]);
+            $company->update(receivedSyncEnabled: $value);
+
+            $this->assertSame(['received_sync_enabled' => $value], $this->body());
+        }
+    }
+
+    public function testNfseRecipientCpfAddressIsSentAndCleared(): void
+    {
+        foreach (['1', '0', ''] as $value) {
+            $company = $this->wire(new Company(apiKey: 'k', baseUrl: self::URL), ['ready' => true]);
+            $company->update(fiscalFields: ['nfse_recipient_cpf_address' => $value]);
+
+            $this->assertSame(
+                ['fiscal_fields' => ['nfse_recipient_cpf_address' => $value]],
+                $this->body(),
+            );
+        }
+    }
+
+    public function testNfseRecipientCpfAddressRefusesAnotherValue(): void
+    {
+        $company = new Company(apiKey: 'k', baseUrl: self::URL);
+
+        $this->expectException(InvoiceError::class);
+        $company->update(fiscalFields: ['nfse_recipient_cpf_address' => '2']);
     }
 
     public function testAnEmptyUpdateStillSendsNothing(): void

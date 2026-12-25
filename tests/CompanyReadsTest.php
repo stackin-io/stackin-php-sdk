@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Stackin\Company;
+use Stackin\DocumentType;
 use Stackin\Errors\ApiError;
 use Stackin\Errors\InvoiceError;
 
@@ -58,6 +59,51 @@ final class CompanyReadsTest extends TestCase
         $this->assertSame($rows, $counters);
     }
 
+    public function testSetDocumentCounterPutsTheCounter(): void
+    {
+        $row = ['document_type' => 'nfe', 'series' => '2', 'next_number' => 1501];
+        $counter = $this->company(self::json($row))->setDocumentCounter(
+            DocumentType::NFE,
+            1501,
+            series: '2',
+            company: 'acme',
+        );
+
+        $this->assertSame('PUT', $this->request()->getMethod());
+        $this->assertSame(self::base() . '/company/document-counters', $this->url());
+        $this->assertSame($row, json_decode((string) $this->request()->getBody(), true));
+        $this->assertSame('acme', $this->request()->getHeaderLine('X-Stackin-Company'));
+        $this->assertSame($row, $counter);
+    }
+
+    public function testSetDocumentCounterDefaultsTheSeries(): void
+    {
+        $this->company(self::json([]))->setDocumentCounter(DocumentType::NFSE, 999_999_999);
+
+        $this->assertSame(
+            ['document_type' => 'nfse', 'series' => '1', 'next_number' => 999_999_999],
+            json_decode((string) $this->request()->getBody(), true),
+        );
+    }
+
+    #[DataProvider('refusedCounters')]
+    public function testSetDocumentCounterRefusesBeforeTheCall(int $number, string $series): void
+    {
+        $this->expectException(InvoiceError::class);
+        $this->company(self::json([]))->setDocumentCounter(DocumentType::NFE, $number, $series);
+    }
+
+    /** @return array<string, array{int, string}> */
+    public static function refusedCounters(): array
+    {
+        return [
+            'zero' => [0, '1'],
+            'too high' => [1_000_000_000, '1'],
+            'empty series' => [5, ''],
+            'long series' => [5, '1234'],
+        ];
+    }
+
     public function testConnectedAppsReturnsTheList(): void
     {
         $rows = [['client_id' => 'app', 'scopes' => ['invoice:read'], 'expires_at' => null]];
@@ -80,6 +126,7 @@ final class CompanyReadsTest extends TestCase
         $calls = [
             static fn (Company $c): mixed => $c->nfseProfile(),
             static fn (Company $c): mixed => $c->documentCounters(),
+            static fn (Company $c): mixed => $c->setDocumentCounter(DocumentType::NFE, 5),
             static fn (Company $c): mixed => $c->connectedApps(),
         ];
 
