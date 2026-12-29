@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Exception;
 use GuzzleHttp\Client as HttpClient;
 use GuzzleHttp\Exception\GuzzleException;
+use Psr\Http\Message\ResponseInterface;
 use Stackin\Errors\ApiError;
 use Stackin\Errors\ClientAlreadyExistsError;
 use Stackin\Errors\ClientInactiveError;
@@ -42,6 +43,7 @@ abstract class Client
 
     protected readonly string $baseUrl;
     protected readonly ?string $apiKey;
+    protected readonly ?OAuth $oauth;
     protected HttpClient $http;
 
     /**
@@ -55,16 +57,24 @@ abstract class Client
      * takes one for a single call. When neither is set no header is
      * sent and the request is exactly what it was before; an API key
      * is always one company and never needs it.
+     *
+     * $apiKey is the fixed key or token, sent as is, or an OAuth: the
+     * access token in force then goes out on every request, and a 401
+     * renews it once and repeats the request once.
      */
     public function __construct(
-        ?string $apiKey = null,
+        string|OAuth|null $apiKey = null,
         ?string $baseUrl = null,
         int $timeout = 30,
         protected readonly string $country = 'BR',
         protected readonly ?string $company = null,
     ) {
         $this->baseUrl = rtrim($baseUrl ?? self::resolveBaseUrl(), '/');
-        $this->apiKey = $apiKey ?? (getenv('STACKIN_API_KEY') ?: null);
+        $this->oauth = $apiKey instanceof OAuth ? $apiKey : null;
+        $this->apiKey = $this->oauth !== null
+            ? null
+            : ($apiKey ?? (getenv('STACKIN_API_KEY') ?: null));
+        $this->oauth?->useDefaultBaseUrl($this->baseUrl);
         $this->http = new HttpClient(['timeout' => $timeout, 'http_errors' => false]);
     }
 
@@ -265,9 +275,9 @@ abstract class Client
             $options['query'] = $query;
         }
         $headers = [];
-        if ($this->apiKey) {
-            $headers['Authorization'] = "Bearer {$this->apiKey}";
-        }
+
+        $bearer = $this->oauth?->accessToken($this->http) ?? $this->apiKey;
+
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
@@ -282,10 +292,11 @@ abstract class Client
             $options['headers'] = $headers;
         }
 
-        try {
-            $response = $this->http->request($method, $url, $options);
-        } catch (GuzzleException $error) {
-            throw new ConnectionFailedError($error->getMessage(), $error);
+        $response = $this->attempt($method, $url, $options, $bearer);
+
+        if ($response->getStatusCode() === 401 && $this->oauth !== null) {
+            $bearer = $this->oauth->refresh($this->http, $bearer);
+            $response = $this->attempt($method, $url, $options, $bearer);
         }
 
         $status = $response->getStatusCode();
@@ -302,6 +313,26 @@ abstract class Client
         }
 
         return [$status, $body];
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function attempt(
+        string $method,
+        string $url,
+        array $options,
+        ?string $bearer,
+    ): ResponseInterface {
+        if ($bearer !== null && $bearer !== '') {
+            $options['headers']['Authorization'] = "Bearer {$bearer}";
+        }
+
+        try {
+            return $this->http->request($method, $url, $options);
+        } catch (GuzzleException $error) {
+            throw new ConnectionFailedError($error->getMessage(), $error);
+        }
     }
 
     /**
