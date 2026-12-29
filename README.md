@@ -1087,9 +1087,45 @@ $items->reactivate($item['id']);
   own `tax` (`ItemTaxRequiredError`), and an item whose CST/CSOSN does not fit the company's
   regime is refused with `ItemTaxRegimeMismatchError`.
 
+## OAuth2 and token refresh
+
+`apiKey` takes a fixed key or token, sent as is and never renewed, or an `OAuth`: a public
+client (no secret) that renews its access token through `POST /oauth/token`.
+
+```php
+use Stackin\Invoice;
+use Stackin\OAuth;
+
+$oauth = new OAuth(
+    clientId: 'your-client-id',
+    refreshToken: $stored['refresh_token'],
+    accessToken: $stored['access_token'],
+    expiresAt: new DateTimeImmutable($stored['expires_at']),
+    onRefresh: function (string $accessToken, string $refreshToken, DateTimeImmutable $expiresAt) {
+        save_tokens($accessToken, $refreshToken, $expiresAt);
+    },
+);
+
+$invoice = new Invoice(apiKey: $oauth);
+```
+
+- The access token in force goes out as `Authorization: Bearer` on every request. With fewer
+  than 60 seconds left, or none held, it is renewed first; `$oauth->accessToken()` returns it.
+- A `401` renews the pair once and repeats the request once; a second `401` is the usual
+  `ApiError`. A fixed key is never retried.
+- Each renewal rotates the refresh token and the old one stops working. `onRefresh` receives
+  the new pair: persist it, or the next process starts from a spent token. Presenting a spent
+  token revokes the whole lineage, except a retry by the same client within 30 seconds.
+- `baseUrl` points the renewal at another auth server; by default it is the client's host.
+- `lock` takes an `OAuthLock` (`acquire()`, `release()`) that serializes the renewal, for
+  instance over a file lock shared by several processes. The default `MemoryLock` guards one
+  process only.
+- A failed renewal (`invalid_grant`, a revoked token) raises `ApiError` with the API's message.
+  Neither token appears in `var_dump`, `print_r` or an error message.
+
 ## Errors
 
-- `Stackin\Errors\ApiError` — the API responded with a non-2xx status (`statusCode`/`detail` properties) — a 401 here means `api_key` is missing, wrong, or was rotated. It also carries, null when the body has none: `errorCode` (the API's code, e.g. `NCM_INVALID`, `OUTCOME_UNKNOWN`, `539`), `field` (the request field a rule refused), `retryable` (a nullable bool), `documentId` (the id an unanswered NFS-e can be consulted by, see `consultByDps()`), `sefazRejection` and the decoded `body`. When the API sends a rule's `message`, `detail` is that message.
+- `Stackin\Errors\ApiError` — the API responded with a non-2xx status (`statusCode`/`detail` properties) — a 401 here means `api_key` is missing, wrong, or was rotated (with an `OAuth`, after the one renewal and retry). It also carries, null when the body has none: `errorCode` (the API's code, e.g. `NCM_INVALID`, `OUTCOME_UNKNOWN`, `539`), `field` (the request field a rule refused), `retryable` (a nullable bool), `documentId` (the id an unanswered NFS-e can be consulted by, see `consultByDps()`), `sefazRejection` and the decoded `body`. When the API sends a rule's `message`, `detail` is that message.
 - The company refusals extend `ApiError`, so a `catch (ApiError)` still catches them. None is retried:
   - `Stackin\Errors\CompanyRequiredError` — `422`: the credential covers several companies and the request named none. `companies` lists them.
   - `Stackin\Errors\CompanyNotInScopeError` — `403`: the named company is not covered. `companies` lists the ones that are.
