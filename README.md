@@ -850,6 +850,7 @@ try {
 
 $clients->update($acme['id'], ['phone' => '+5511999999999', 'notes' => null]); // null clears
 $clients->deactivate($acme['id']);  // kept, hidden from list()
+$clients->erase($acme['id']);       // gone for good (erasure request)
 $clients->reactivate($acme['id']);
 
 (new Invoice(apiKey: '...'))->issue(

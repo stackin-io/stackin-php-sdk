@@ -150,6 +150,26 @@ final class Clients extends Client
     }
 
     /**
+     * Deletes a client for good, active or not; it cannot be brought
+     * back.
+     *
+     * For an erasure request: the client's name, tax id, contacts,
+     * address and notes go. Documents already issued keep their own
+     * copy of the recipient.
+     */
+    public function erase(string $clientId, ?string $company = null): void
+    {
+        $escaped = FiscalReference::segment($clientId);
+
+        $this->send(
+            'DELETE',
+            "/clients/{$escaped}",
+            query: ['permanent' => 'true'],
+            company: $company,
+        );
+    }
+
+    /**
      * Brings a deactivated client back, and returns it.
      *
      * @return array<string, mixed>
