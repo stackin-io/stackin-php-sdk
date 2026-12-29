@@ -244,6 +244,47 @@ final class ClientsTest extends TestCase
         self::assertSame('', (string) $this->request()->getBody());
     }
 
+    public function testEraseDeletesForGood(): void
+    {
+        $this->clients(status: 204)->erase(self::CLIENT_ID);
+
+        self::assertSame('DELETE', $this->request()->getMethod());
+        self::assertSame(self::BASE . '/clients/' . self::CLIENT_ID, $this->url());
+        self::assertSame(['permanent' => 'true'], $this->query());
+        self::assertSame('', (string) $this->request()->getBody());
+    }
+
+    public function testDeactivateSendsNoPermanentFlag(): void
+    {
+        $this->clients(status: 204)->deactivate(self::CLIENT_ID);
+
+        self::assertSame([], $this->query());
+    }
+
+    public function testEraseEscapesTheIdAsOneSegment(): void
+    {
+        $this->clients(status: 204)->erase('a/b c');
+
+        self::assertSame(self::BASE . '/clients/a%2Fb%20c', $this->url());
+    }
+
+    public function testEraseRefusesADotSegment(): void
+    {
+        $this->expectException(InvoiceError::class);
+
+        $this->clients(status: 204)->erase('..');
+    }
+
+    public function testEraseOfAnotherCompanysClientIsA404(): void
+    {
+        try {
+            $this->clients(['detail' => 'not found'], 404)->erase(self::CLIENT_ID);
+            self::fail('expected ApiError');
+        } catch (ApiError $error) {
+            self::assertSame(404, $error->statusCode);
+        }
+    }
+
     public function testReactivatePatchesIsActive(): void
     {
         $reply = ['id' => self::CLIENT_ID, 'is_active' => true];
@@ -258,16 +299,17 @@ final class ClientsTest extends TestCase
 
     public function testTheClientsCompanyGoesOnEveryCall(): void
     {
-        $client = $this->clients(company: '11222333000181', replies: 6);
+        $client = $this->clients(company: '11222333000181', replies: 7);
 
         $client->list();
         $client->get(self::CLIENT_ID);
         $client->create(name: 'ACME', taxId: '11222333000181');
         $client->update(self::CLIENT_ID, ['name' => 'ACME']);
         $client->deactivate(self::CLIENT_ID);
+        $client->erase(self::CLIENT_ID);
         $client->reactivate(self::CLIENT_ID);
 
-        self::assertCount(6, $this->sent);
+        self::assertCount(7, $this->sent);
         foreach ($this->sent as $entry) {
             $header = $entry['request']->getHeaderLine('X-Stackin-Company');
             self::assertSame('11222333000181', $header);
