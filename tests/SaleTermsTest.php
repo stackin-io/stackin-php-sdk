@@ -9,9 +9,11 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Stackin\Address;
+use Stackin\Br\Carrier;
 use Stackin\Br\Intermediary;
 use Stackin\Br\Payment;
 use Stackin\Br\PaymentCard;
@@ -184,6 +186,90 @@ final class SaleTermsTest extends TestCase
 
         $none = $this->issueNfe(transport: new Transport('9'));
         $this->assertSame(['freight_mode' => '9'], $none['transport']);
+    }
+
+    public function testCarrierGoesUnderTransportWithWireNames(): void
+    {
+        $carrier = new Carrier(
+            taxId: '11222333000181',
+            name: 'Transportes Exemplo Ltda',
+            stateRegistration: '251234567',
+            address: 'Rua das Cargas, 100, Centro',
+            city: 'Joinville',
+            state: 'SC',
+        );
+        $body = $this->issueNfe(transport: new Transport('0', carrier: $carrier));
+
+        $this->assertSame([
+            'freight_mode' => '0',
+            'carrier' => [
+                'tax_id' => '11222333000181',
+                'name' => 'Transportes Exemplo Ltda',
+                'state_registration' => '251234567',
+                'address' => 'Rua das Cargas, 100, Centro',
+                'city' => 'Joinville',
+                'state' => 'SC',
+            ],
+        ], $body['transport']);
+    }
+
+    public function testCarrierSendsOnlyTheFieldsGivenAndIsLeftOutWhenNull(): void
+    {
+        $partial = $this->issueNfe(
+            transport: new Transport(
+                '1',
+                carrier: new Carrier(name: 'Transp Exterior', state: 'EX'),
+            ),
+        );
+        $this->assertSame(
+            ['name' => 'Transp Exterior', 'state' => 'EX'],
+            $partial['transport']['carrier'],
+        );
+
+        $none = $this->issueNfe(transport: new Transport('1'));
+        $this->assertArrayNotHasKey('carrier', $none['transport']);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function invalidCarriers(): array
+    {
+        return [
+            'short name' => [['name' => 'A']],
+            'long name' => [['name' => str_repeat('a', 61)]],
+            'empty address' => [['address' => ' ']],
+            'long city' => [['city' => str_repeat('a', 61)]],
+            'bad state' => [['state' => 'XX']],
+            'bad registration' => [['stateRegistration' => '1', 'state' => 'SC']],
+            'letters registration' => [['stateRegistration' => '12A45', 'state' => 'SC']],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    #[DataProvider('invalidCarriers')]
+    public function testInvalidCarrierFieldsAreRefused(array $fields): void
+    {
+        $this->expectException(InvoiceError::class);
+        new Carrier(...$fields);
+    }
+
+    public function testEmptyCarrierIsRefused(): void
+    {
+        $this->expectException(InvoiceError::class);
+        new Carrier();
+    }
+
+    public function testIsentoRegistrationIsAccepted(): void
+    {
+        $carrier = new Carrier(stateRegistration: 'ISENTO', state: 'SC');
+
+        $this->assertSame(
+            ['state_registration' => 'ISENTO', 'state' => 'SC'],
+            $carrier->toArray(),
+        );
     }
 
     public function testProductWeightsGoUnderProduct(): void
