@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.36.0 — 2026-12-31
+
+### Features
+- **nfe:** accept the carrier in Transport (#104)
+
+### Docs
+- **nfe:** describe supplyPlaceIndicator as reserved (#102)
+
 ## v0.35.1 — 2026-12-31
 
 ### Bug Fixes
