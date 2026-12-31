@@ -12,7 +12,8 @@ use Stackin\Errors\InvoiceError;
  * transport, "4" buyer's own, "9" no transport.
  *
  * `volumes` left null lets the API derive one from the line weights; an
- * empty list is a different request and writes none.
+ * empty list is a different request and writes none. `carrier` is the
+ * transportadora, left out of the request when null.
  */
 final class Transport
 {
@@ -22,6 +23,7 @@ final class Transport
         public readonly string $freightMode,
         /** @var TransportVolume[]|null */
         public readonly ?array $volumes = null,
+        public readonly ?Carrier $carrier = null,
     ) {
         if (!in_array($freightMode, self::FREIGHT_MODES, true)) {
             throw new InvoiceError(
@@ -41,6 +43,10 @@ final class Transport
                 static fn (TransportVolume $volume): array => $volume->toArray(),
                 array_values($this->volumes),
             );
+        }
+
+        if ($this->carrier !== null) {
+            $data['carrier'] = $this->carrier->toArray();
         }
 
         return $data;

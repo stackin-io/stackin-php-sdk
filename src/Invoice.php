@@ -485,7 +485,7 @@ final class Invoice extends Client
      * the buyer took part ("0" not applicable, "1" in person, "2" internet,
      * "3" telephone, "5" in person outside the establishment, "9" other;
      * the API writes 9 when left out), $intermediary the marketplace the
-     * sale went through, $transport the freight mode and volumes,
+     * sale went through, $transport the freight mode, volumes and carrier,
      * $payments the 1 to 100 payments and $change what they exceed the
      * total by. Only the fixed rules are checked here (code sets, a
      * description on method "99"); the fiscal rules between
