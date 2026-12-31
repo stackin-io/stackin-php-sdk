@@ -271,6 +271,54 @@ final class NfseFieldsTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function acceptedKeys(): array
+    {
+        return [
+            'digits only' => ['35503081211222333000181' . str_repeat('0', 27)],
+            'letters at the end' => ['35503081211222333000181' . str_repeat('0', 22) . 'A1B24'],
+        ];
+    }
+
+    #[DataProvider('acceptedKeys')]
+    public function testNfseKeyGoesOutInBothShapes(string $key): void
+    {
+        $this->assertSame($key, (new Substitution($key, '01'))->accessKey);
+        $this->assertSame(
+            $key,
+            (new DeductionDocument(1, '2026-01-01', 1, 1, nfseKey: $key))->nfseKey,
+        );
+        $this->assertSame(
+            [$key],
+            (new IbsCbs('000', '000001', referencedNfse: [$key]))->toArray()['referenced_nfse'],
+        );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function refusedKeys(): array
+    {
+        $prefix = '35503081211222333000181';
+
+        return [
+            'lowercase' => [$prefix . str_repeat('0', 22) . 'a1b24'],
+            'letter as check digit' => [$prefix . str_repeat('0', 22) . 'A1B2C'],
+            'letter too early' => [$prefix . str_repeat('0', 21) . 'XA1B24'],
+            'one short' => [$prefix . str_repeat('0', 21) . 'A1B24'],
+        ];
+    }
+
+    #[DataProvider('refusedKeys')]
+    public function testNfseKeyOutsideTheLayoutIsRefused(string $key): void
+    {
+        $this->expectException(InvoiceError::class);
+        $this->expectExceptionMessage('access_key must be');
+        new Substitution($key, '01');
+    }
+
     public function testNothingNewIsSentWhenNothingIsSet(): void
     {
         foreach ([[], ['nfse' => new NfseDetails()]] as $extra) {

@@ -92,7 +92,7 @@ final class DeductionDocument
         $this->nfseKey = Check::pattern(
             $nfseKey,
             'nfse.deductions.documents.nfse_key',
-            '/^[0-9]{6}[0-9A-Z]{14}[0-9]{30}$/',
+            Check::NFSE_KEY,
             'the 50-character access key of a national NFS-e',
         );
         $this->nfeKey = Check::pattern(
