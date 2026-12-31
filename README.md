@@ -307,7 +307,7 @@ the authorized XML stays as it was. A document accepts at most 20 of them, and
 they are numbered for you.
 
 **NF-e only.** NFS-e has no correction letter. The access key already says
-which one it is — an NF-e access key is 44 characters, an NFS-e key 50 digits —
+which one it is — an NF-e access key is 44 characters, an NFS-e key 50 characters —
 so a key that is not an NF-e access key is refused locally, before the call,
 with an `InvoiceError`:
 `correct is NFe only. NFSe has no correction letter — cancel and reissue instead.`
