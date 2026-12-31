@@ -879,7 +879,11 @@ $clients->reactivate($acme['id']);
   recipient data. Left false, the issuance only counts one more use of it.
 - NF-e sale terms on `issue()` and `validate()`, each left out of the body when null:
   `presence` ("0" to "5", "9"), `intermediary` (`Br\Intermediary(taxId, identifier)`),
-  `transport` (`Br\Transport(freightMode, volumes)` of `Br\TransportVolume`), `payments`
+  `transport` (`Br\Transport(freightMode, volumes, carrier)` of `Br\TransportVolume`, and an optional
+  `Br\Carrier(taxId, name, stateRegistration, address, city, state)` for the transportadora; the SDK
+  refuses an empty carrier and checks lengths, the state code and the registration format, the API
+  answers `CARRIER_STATE_REQUIRED`, `CARRIER_NOT_ALLOWED_WITHOUT_TRANSPORT`,
+  `CARRIER_IS_NOT_THE_SENDER` and `CARRIER_IS_NOT_THE_RECEIVER`), `payments`
   (a list of `Br\Payment(method, amount, description, card)` with `Br\PaymentCard`) and
   `change`. Product `netWeight`/`grossWeight` and the same two on `Items::upsert()`, with
   `ibsCbsCst`/`ibsCbsClass`. An empty `volumes` list is sent as `[]`. The SDK checks code
