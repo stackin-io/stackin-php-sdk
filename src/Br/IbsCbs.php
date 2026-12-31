@@ -104,7 +104,7 @@ final class IbsCbs
             $list[] = Check::requiredPattern(
                 is_string($key) ? $key : null,
                 "ibs_cbs.referenced_nfse[{$index}]",
-                '/^[0-9]{6}[0-9A-Z]{14}[0-9]{30}$/',
+                Check::NFSE_KEY,
                 'the 50-character access key of an NFS-e',
             );
         }

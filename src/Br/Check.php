@@ -14,6 +14,9 @@ use Stackin\Errors\InvoiceError;
  */
 final class Check
 {
+    public const NFSE_KEY = '/^(?:[0-9]{6}[0-9A-Z]{14}[0-9]{30}'
+        . '|[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9])$/';
+
     public const LIST_PIS_COFINS_CST = [
         '00', '01', '02', '03', '04', '05', '06', '07', '08', '09',
         '49', '50', '51', '52', '53', '54', '55', '56',

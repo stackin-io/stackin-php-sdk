@@ -25,7 +25,7 @@ final class Substitution
         $this->accessKey = Check::requiredPattern(
             $accessKey,
             'nfse.substitution.access_key',
-            '/^[0-9]{6}[0-9A-Z]{14}[0-9]{30}$/',
+            Check::NFSE_KEY,
             'the 50-character access key of an NFS-e',
         );
         $this->reasonCode = Check::requiredChoice(
