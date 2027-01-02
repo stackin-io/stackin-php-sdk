@@ -6,6 +6,7 @@ namespace Stackin;
 
 use Stackin\Br\Decimals;
 use Stackin\Br\Product;
+use Stackin\Errors\InvoiceError;
 use stdClass;
 
 /**
@@ -268,5 +269,172 @@ final class Items extends Client
     public function reactivate(string $itemId, ?string $company = null): array
     {
         return $this->update($itemId, ['is_active' => true], $company);
+    }
+
+    /**
+     * The item's gallery: enabled, max_images, max_file_bytes,
+     * max_url_bytes, content_types and data, the images in order. Every
+     * image's `url` is signed and valid for one hour, and null while it
+     * cannot be signed: read again for a fresh one, never store it.
+     * Sending and removing answer 503 while `enabled` is false. Needs
+     * product:read or service:read by the item's kind.
+     *
+     * @return array<string, mixed>
+     */
+    public function images(string $itemId, ?string $company = null): array
+    {
+        $escaped = FiscalReference::segment($itemId);
+
+        return $this->request('GET', "/items/{$escaped}/images", company: $company);
+    }
+
+    /**
+     * Sends an image. $file is a path to read or the image's bytes; the
+     * API judges the type, size and dimensions, not the SDK. $filename
+     * names the bytes form (a path keeps its own name). $isPrimary makes
+     * it the primary; the first image of an item is one anyway.
+     *
+     * ItemImageSaved::$created is true for the 201 and false for the 200
+     * answering an image the item already had. A gallery at its limit is
+     * an ItemImageLimitReachedError; sending switched off, an
+     * ItemImagesUnavailableError. Up to 120 sends a minute per company
+     * (RateLimitedError). Needs product:write or service:write.
+     */
+    public function addImage(
+        string $itemId,
+        string $file,
+        bool $isPrimary = false,
+        ?string $filename = null,
+        ?string $company = null,
+    ): ItemImageSaved {
+        $escaped = FiscalReference::segment($itemId);
+
+        [$contents, $name] = self::imageBytes($file, $filename);
+        $multipart = [
+            ['name' => 'file', 'contents' => $contents, 'filename' => $name],
+            ['name' => 'is_primary', 'contents' => $isPrimary ? 'true' : 'false'],
+        ];
+
+        [$status, $body] = $this->sendWithStatus(
+            'POST',
+            "/items/{$escaped}/images",
+            company: $company,
+            multipart: $multipart,
+        );
+
+        return self::imageSaved($status, $body);
+    }
+
+    /**
+     * Asks the API to download an image from $url (https, port 443, a
+     * public address). $source is manual, nuvemshop, yampi, wix, shopify
+     * or woocommerce; with $externalReference, the same source and
+     * reference are kept once and a repeat answers created false.
+     * Needs product:write or service:write.
+     */
+    public function addImageUrl(
+        string $itemId,
+        string $url,
+        string $source = 'manual',
+        ?string $externalReference = null,
+        bool $isPrimary = false,
+        ?string $company = null,
+    ): ItemImageSaved {
+        $escaped = FiscalReference::segment($itemId);
+        $payload = ['url' => $url, 'source' => $source, 'is_primary' => $isPrimary];
+
+        if ($externalReference !== null) {
+            $payload['external_reference'] = $externalReference;
+        }
+
+        [$status, $body] = $this->sendWithStatus(
+            'POST',
+            "/items/{$escaped}/images/url",
+            $payload,
+            company: $company,
+        );
+
+        return self::imageSaved($status, $body);
+    }
+
+    /**
+     * Puts the gallery in the order of $imageIds, every image once; a
+     * list that misses one or repeats one is a 422. The primary does not
+     * change. Answers the gallery. Needs product:write or service:write.
+     *
+     * @param list<string> $imageIds
+     * @return array<string, mixed>
+     */
+    public function orderImages(string $itemId, array $imageIds, ?string $company = null): array
+    {
+        $escaped = FiscalReference::segment($itemId);
+
+        return $this->request(
+            'PUT',
+            "/items/{$escaped}/images/order",
+            ['image_ids' => array_values($imageIds)],
+            company: $company,
+        );
+    }
+
+    /**
+     * Makes one image the primary and answers the gallery. Needs
+     * product:write or service:write.
+     *
+     * @return array<string, mixed>
+     */
+    public function setPrimaryImage(string $itemId, string $imageId, ?string $company = null): array
+    {
+        $escaped = FiscalReference::segment($itemId);
+        $image = FiscalReference::segment($imageId);
+
+        return $this->request(
+            'PUT',
+            "/items/{$escaped}/images/{$image}/primary",
+            company: $company,
+        );
+    }
+
+    /**
+     * Removes an image; removing the primary promotes the next one.
+     * Needs product:write or service:write.
+     */
+    public function deleteImage(string $itemId, string $imageId, ?string $company = null): void
+    {
+        $escaped = FiscalReference::segment($itemId);
+        $image = FiscalReference::segment($imageId);
+
+        $this->send('DELETE', "/items/{$escaped}/images/{$image}", company: $company);
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    private static function imageBytes(string $file, ?string $filename): array
+    {
+        if ($file === '' || str_contains($file, "\0") || !is_file($file)) {
+            return [$file, $filename ?? 'image'];
+        }
+
+        if (!is_readable($file)) {
+            throw new InvoiceError("cannot read the image file {$file}");
+        }
+
+        $contents = file_get_contents($file);
+
+        if ($contents === false) {
+            throw new InvoiceError("cannot read the image file {$file}");
+        }
+
+        return [$contents, $filename ?? basename($file)];
+    }
+
+    private static function imageSaved(int $status, string $body): ItemImageSaved
+    {
+        $decoded = $body !== '' ? json_decode($body, true) : [];
+        $decoded = is_array($decoded) ? $decoded : [];
+        $data = $decoded['result'] ?? $decoded;
+
+        return new ItemImageSaved(is_array($data) ? $data : [], $status === 201);
     }
 }
