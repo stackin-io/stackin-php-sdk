@@ -387,7 +387,11 @@ final class Items extends Client
         $escaped = FiscalReference::segment($itemId);
         $image = FiscalReference::segment($imageId);
 
-        return $this->request('PUT', "/items/{$escaped}/images/{$image}/primary", company: $company);
+        return $this->request(
+            'PUT',
+            "/items/{$escaped}/images/{$image}/primary",
+            company: $company,
+        );
     }
 
     /**
