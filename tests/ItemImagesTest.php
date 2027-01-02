@@ -250,4 +250,22 @@ final class ItemImagesTest extends TestCase
         $this->expectException(RateLimitedError::class);
         $this->items(self::json(['detail' => 'slow down'], 429))->addImage(self::ITEM, 'bytes');
     }
+
+    public function testUnreadablePathIsRefused(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'img');
+        chmod($path, 0000);
+
+        try {
+            if (is_readable($path)) {
+                $this->markTestSkipped('the file stays readable for this user');
+            }
+
+            $this->expectException(InvoiceError::class);
+            $this->items(self::json([]))->addImage(self::ITEM, $path);
+        } finally {
+            chmod($path, 0600);
+            unlink($path);
+        }
+    }
 }

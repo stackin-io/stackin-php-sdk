@@ -342,6 +342,7 @@ final class Items extends Client
     ): ItemImageSaved {
         $escaped = FiscalReference::segment($itemId);
         $payload = ['url' => $url, 'source' => $source, 'is_primary' => $isPrimary];
+
         if ($externalReference !== null) {
             $payload['external_reference'] = $externalReference;
         }
@@ -411,16 +412,21 @@ final class Items extends Client
      */
     private static function imageBytes(string $file, ?string $filename): array
     {
-        if ($file !== '' && !str_contains($file, "\0") && is_file($file)) {
-            $contents = file_get_contents($file);
-            if ($contents === false) {
-                throw new InvoiceError("cannot read the image file {$file}");
-            }
-
-            return [$contents, $filename ?? basename($file)];
+        if ($file === '' || str_contains($file, "\0") || !is_file($file)) {
+            return [$file, $filename ?? 'image'];
         }
 
-        return [$file, $filename ?? 'image'];
+        if (!is_readable($file)) {
+            throw new InvoiceError("cannot read the image file {$file}");
+        }
+
+        $contents = file_get_contents($file);
+
+        if ($contents === false) {
+            throw new InvoiceError("cannot read the image file {$file}");
+        }
+
+        return [$contents, $filename ?? basename($file)];
     }
 
     private static function imageSaved(int $status, string $body): ItemImageSaved
