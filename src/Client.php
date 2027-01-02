@@ -14,6 +14,9 @@ use Stackin\Errors\ClientAlreadyExistsError;
 use Stackin\Errors\ClientInactiveError;
 use Stackin\Errors\ClientNotFoundError;
 use Stackin\Errors\ItemAlreadyExistsError;
+use Stackin\Errors\ItemImageLimitReachedError;
+use Stackin\Errors\ItemImageNotFoundError;
+use Stackin\Errors\ItemImagesUnavailableError;
 use Stackin\Errors\ItemInactiveError;
 use Stackin\Errors\ItemKindMismatchError;
 use Stackin\Errors\ItemNotFoundError;
@@ -179,6 +182,7 @@ abstract class Client
      *
      * @param array<string, mixed>|stdClass|null $json
      * @param array<string, string>|null $query
+     * @param list<array{name: string, contents: string, filename?: string}>|null $multipart
      * @return array<array-key, mixed>
      */
     protected function request(
@@ -189,6 +193,7 @@ abstract class Client
         ?string $idempotencyKey = null,
         ?string $company = null,
         ?string $acceptLanguage = null,
+        ?array $multipart = null,
     ): array {
         $body = $this->send(
             $method,
@@ -198,6 +203,7 @@ abstract class Client
             $idempotencyKey,
             $company,
             $acceptLanguage,
+            $multipart,
         );
         $decoded = $body !== '' ? json_decode($body, true) : [];
         $decoded = is_array($decoded) ? $decoded : [];
@@ -228,6 +234,7 @@ abstract class Client
     /**
      * @param array<string, mixed>|stdClass|null $json
      * @param array<string, string>|null $query
+     * @param list<array{name: string, contents: string, filename?: string}>|null $multipart
      */
     protected function send(
         string $method,
@@ -237,6 +244,7 @@ abstract class Client
         ?string $idempotencyKey = null,
         ?string $company = null,
         ?string $acceptLanguage = null,
+        ?array $multipart = null,
     ): string {
         return $this->sendWithStatus(
             $method,
@@ -246,6 +254,7 @@ abstract class Client
             $idempotencyKey,
             $company,
             $acceptLanguage,
+            $multipart,
         )[1];
     }
 
@@ -255,6 +264,7 @@ abstract class Client
      *
      * @param array<string, mixed>|stdClass|null $json
      * @param array<string, string>|null $query
+     * @param list<array{name: string, contents: string, filename?: string}>|null $multipart
      * @return array{int, string}
      */
     protected function sendWithStatus(
@@ -265,11 +275,15 @@ abstract class Client
         ?string $idempotencyKey = null,
         ?string $company = null,
         ?string $acceptLanguage = null,
+        ?array $multipart = null,
     ): array {
         $url = "{$this->baseUrl}/api/v1{$path}";
         $options = [];
         if ($json !== null) {
             $options['json'] = $json;
+        }
+        if ($multipart !== null) {
+            $options['multipart'] = $multipart;
         }
         if ($query !== null) {
             $options['query'] = $query;
@@ -487,6 +501,16 @@ abstract class Client
                 $itemId,
                 is_int($index) ? $index : null,
             );
+        }
+
+        if ($status === 404 && $code === 'ITEM_IMAGE_NOT_FOUND') {
+            return new ItemImageNotFoundError($status, $text);
+        }
+        if ($status === 409 && $code === 'ITEM_IMAGE_LIMIT_REACHED') {
+            return new ItemImageLimitReachedError($status, $text);
+        }
+        if ($status === 503 && $code === 'ITEM_IMAGES_UNAVAILABLE') {
+            return new ItemImagesUnavailableError($status, $text);
         }
 
         return new ApiError($status, $text);

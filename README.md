@@ -1091,6 +1091,40 @@ $items->reactivate($item['id']);
   own `tax` (`ItemTaxRequiredError`), and an item whose CST/CSOSN does not fit the company's
   regime is refused with `ItemTaxRegimeMismatchError`.
 
+### Item images
+
+A product or a service holds up to 10 images, one of them the primary. Reading needs
+`product:read` or `service:read`; sending, ordering and removing need `product:write` or
+`service:write`.
+
+```php
+$gallery = $items->images($item['id']);       // enabled, max_images, content_types, data
+$gallery['enabled'];                          // false: sending and removing answer 503
+
+$saved = $items->addImage($item['id'], '/path/photo.jpg', isPrimary: true);  // a path, or the bytes
+$saved->created;                              // true = 201, false = the item already had it
+$saved->image['id'];
+
+$items->addImageUrl($item['id'], 'https://cdn.example.com/a.jpg', source: 'nuvemshop', externalReference: '77');
+$items->orderImages($item['id'], [$second, $first]);   // every id once; answers the gallery
+$items->setPrimaryImage($item['id'], $second);         // answers the gallery
+$items->deleteImage($item['id'], $first);              // removing the primary promotes the next
+```
+
+- `addImage()` takes a file path or the image's bytes (`filename:` names the bytes). The API
+  judges type, size and dimensions: JPEG or PNG up to 4096 x 4096, WebP up to 2048 x 2048, 4 MB
+  a file.
+- `addImageUrl()` asks the API to download an https URL; `source` is `manual`, `nuvemshop`,
+  `yampi`, `wix`, `shopify` or `woocommerce`. The same image (same bytes, or same source and
+  external reference) is kept once and answers `created` false.
+- An image's `url` is signed and valid for one hour: read the item again instead of storing it.
+  An item read carries `images` and `primary_image_url`.
+- Sending is limited to 120 a minute per company (`RateLimitedError`). Refusals:
+  `ItemImageNotFoundError` (404), `ItemImageLimitReachedError` (409) and
+  `ItemImagesUnavailableError` (503); the 413 and 422 ones are an `ApiError` whose `errorCode` is
+  `ITEM_IMAGE_TOO_LARGE`, `ITEM_IMAGE_UNSUPPORTED_TYPE`, `ITEM_IMAGE_UNREADABLE`,
+  `ITEM_IMAGE_ORDER_MISMATCH`, `ITEM_IMAGE_URL_REFUSED` or `ITEM_IMAGE_URL_UNREACHABLE`.
+
 ## OAuth2 and token refresh
 
 `apiKey` takes a fixed key or token, sent as is and never renewed, or an `OAuth`: a public
@@ -1145,6 +1179,9 @@ $invoice = new Invoice(apiKey: $oauth);
   - `Stackin\Errors\ItemKindMismatchError` — `422` `ITEM_KIND_MISMATCH`: a service on an NF-e or a product on an NFS-e. `index` is the line.
   - `Stackin\Errors\ItemTaxRequiredError` — `422` `ITEM_TAX_REQUIRED`: the line must send its own `tax`.
   - `Stackin\Errors\ItemTaxRegimeMismatchError` — `422` `ITEM_TAX_REGIME_MISMATCH`: the item's CST/CSOSN does not fit the company's regime (a CSOSN is for Simples Nacional, a CST for the rest) or an export CFOP. `index` is the line.
+  - `Stackin\Errors\ItemImageNotFoundError` — `404` `ITEM_IMAGE_NOT_FOUND`: the item has no image with that id.
+  - `Stackin\Errors\ItemImageLimitReachedError` — `409` `ITEM_IMAGE_LIMIT_REACHED`: the item holds 10 images already.
+  - `Stackin\Errors\ItemImagesUnavailableError` — `503` `ITEM_IMAGES_UNAVAILABLE`: sending and removing images is off.
 - `Stackin\Errors\PaymentRequiredError` — any `402` (an `ApiError`): the plan's allowance is spent and the credit does not cover the operation. `usage()` shows where the account stands.
 - `Stackin\Errors\RateLimitedError` — any `429` (an `ApiError`): `retryAfter` (seconds, from the `Retry-After` header), `retryAt` (`DateTimeImmutable`) and `errorCode` when the API sends them, e.g. `DISTRIBUTION_COOLDOWN` from `syncReceived()`.
 - `Stackin\Errors\ConnectionFailedError` — the API didn't respond (network/DNS/timeout).
